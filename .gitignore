@@ -1,0 +1,13 @@
+.DS_Store
+
+# claude
+CLAUDE.md
+.claude/
+
+# dataset: too large for git
+SignalTrain_LA2A_Dataset_1.1.tgz
+SignalTrain_LA2A_Dataset_1.1/
+
+# python
+.venv/
+__pycache__/
