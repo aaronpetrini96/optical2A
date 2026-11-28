@@ -11,3 +11,6 @@ SignalTrain_LA2A_Dataset_1.1/
 # python
 .venv/
 __pycache__/
+
+# training output
+checkpoints/
