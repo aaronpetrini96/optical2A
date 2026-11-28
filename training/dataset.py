@@ -49,3 +49,17 @@ class SignalTrainDataset:
         settings = np.full((segment_length, 2), [capture.peak_reduction, capture.switch], dtype="float32")
         inputs = np.column_stack([audio, settings])
         return inputs, target[:, None]
+
+    def batch(
+        self, rng: np.random.Generator, segment_count: int, segment_length: int, validation: bool = False
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Random segments as model inputs (segments, samples, 3) and targets (segments, samples, 1)."""
+        indices = rng.integers(0, len(self.captures), size=segment_count)
+        inputs, targets = [], []
+        for index in indices:
+            segment_inputs, segment_target = self._segment(rng, int(index), segment_length, validation)
+            inputs.append(segment_inputs)
+            targets.append(segment_target)
+        batch_inputs = np.stack(inputs)
+        batch_targets = np.stack(targets)
+        return torch.from_numpy(batch_inputs), torch.from_numpy(batch_targets)
