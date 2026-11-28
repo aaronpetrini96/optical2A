@@ -38,7 +38,10 @@ class SignalTrainDataset:
     def _segment(
         self, rng: np.random.Generator, index: int, segment_length: int, validation: bool
     ) -> tuple[np.ndarray, np.ndarray]:
-        """One random segment of a capture as inputs (samples, 3) = [audio, peak_reduction, switch] and target (samples, 1)."""
+        """One random segment of a capture.
+
+        Returns inputs (samples, 3) = [audio, peak_reduction, switch] and target (samples, 1).
+        """
         capture = self.captures[index]
         length = self.lengths[index]
         validation_start = int(length * (1.0 - VALIDATION_FRACTION))
