@@ -1,4 +1,4 @@
-"""Training loss (L1 + multi-resolution STFT) and the ESR metric."""
+"""Training loss (ESR + L1 + multi-resolution STFT) and the ESR metric."""
 
 import auraloss
 import torch
@@ -12,7 +12,7 @@ def esr(prediction: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
 
 
 def training_loss(prediction: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
-    """L1 waveform error plus multi-resolution STFT error, for tensors shaped (segments, samples, 1)."""
+    """ESR plus L1 waveform error plus multi-resolution STFT error, for tensors shaped (segments, samples, 1)."""
     waveform_error = torch.mean(torch.abs(prediction - target))
     prediction_channels = prediction.transpose(1, 2)
     target_channels = target.transpose(1, 2)
