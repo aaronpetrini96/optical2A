@@ -17,4 +17,4 @@ def training_loss(prediction: torch.Tensor, target: torch.Tensor) -> torch.Tenso
     prediction_channels = prediction.transpose(1, 2)
     target_channels = target.transpose(1, 2)
     spectral_error = _spectral_loss(prediction_channels, target_channels)
-    return waveform_error + spectral_error
+    return esr(prediction, target) + waveform_error + spectral_error
