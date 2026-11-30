@@ -42,5 +42,5 @@ target_sources(optical2A PRIVATE
 target_include_directories(optical2A PRIVATE libs/RTNeural)
 target_compile_definitions(optical2A PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
 target_link_libraries(optical2A
-    PRIVATE optical2AData RTNeural juce::juce_audio_utils
+    PRIVATE optical2AData RTNeural juce::juce_audio_utils juce::juce_dsp
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)

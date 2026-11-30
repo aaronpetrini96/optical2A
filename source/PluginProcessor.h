@@ -5,6 +5,7 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_dsp/juce_dsp.h>
 #include <RTNeural/RTNeural.h>
 
 class AudioPluginAudioProcessor : public juce::AudioProcessor
@@ -42,6 +43,7 @@ public:
 private:
     using ModelType = RTNeural::ModelT<float, 3, 1, RTNeural::GRULayerT<float, 3, 32, RTNeural::SampleRateCorrectionMode::LinInterp>, RTNeural::DenseT<float, 32, 1>>;
     std::array<ModelType, 2> models;
+    juce::dsp::FirstOrderTPTFilter<float> dcBlocker;
 
     std::atomic<float>* peakReductionParameter = nullptr;
     std::atomic<float>* limitParameter = nullptr;

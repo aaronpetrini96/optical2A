@@ -27,13 +27,30 @@ AudioPluginAudioProcessor::AudioPluginAudioProcessor()
 
 AudioPluginAudioProcessor::~AudioPluginAudioProcessor() = default;
 
-void AudioPluginAudioProcessor::prepareToPlay(double sampleRate, int)
+void AudioPluginAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
     const auto delaySamples = static_cast<float>(sampleRate / 44100.0);
     for (auto& model : models)
     {
         model.get<0>().prepare(delaySamples);
         model.reset();
+    }
+
+    dcBlocker.setType(juce::dsp::FirstOrderTPTFilterType::highpass);
+    dcBlocker.setCutoffFrequency(5.f);
+    dcBlocker.prepare({sampleRate, static_cast<juce::uint32>(samplesPerBlock), static_cast<juce::uint32>(models.size())});
+
+    const auto peakReduction = peakReductionParameter->load() * 0.01f;
+    const auto limit = limitParameter->load();
+    alignas(RTNEURAL_DEFAULT_ALIGNMENT) float frame[3] {0.f, peakReduction, limit};
+    const auto warmUpSamples = static_cast<int>(sampleRate * 0.5);
+
+    for (int ch = 0; ch < static_cast<int>(models.size()); ++ch)
+    {
+        for (int n = 0; n < warmUpSamples; ++n)
+        {
+            dcBlocker.processSample(ch, models[static_cast<size_t>(ch)].forward(frame));
+        }
     }
 
     previousGain = juce::Decibels::decibelsToGain(gainParameter->load());
@@ -66,7 +83,7 @@ void AudioPluginAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, j
         for (int n = 0; n < buffer.getNumSamples(); ++n)
         {
             frame[0] = samples[n];
-            samples[n] = model.forward(frame);
+            samples[n] = dcBlocker.processSample(ch, model.forward(frame));
         }
     }
 
