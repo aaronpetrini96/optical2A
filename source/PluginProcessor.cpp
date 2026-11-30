@@ -3,6 +3,8 @@
 //
 #include "PluginProcessor.h"
 #include "BinaryData.h"
+#include "PluginEditor.h"
+#include "Utilities/ParamNames.h"
 
 AudioPluginAudioProcessor::AudioPluginAudioProcessor()
     : AudioProcessor(BusesProperties()
@@ -10,9 +12,9 @@ AudioPluginAudioProcessor::AudioPluginAudioProcessor()
                          .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       apvts(*this, nullptr, "Parameters", createParameterLayout())
 {
-    peakReductionParameter = apvts.getRawParameterValue("peakReduction");
-    limitParameter = apvts.getRawParameterValue("limit");
-    gainParameter = apvts.getRawParameterValue("gain");
+    peakReductionParameter = apvts.getRawParameterValue(ParamNames::getOPT2APeakReductionNames().id);
+    limitParameter = apvts.getRawParameterValue(ParamNames::getOPT2AModeNames().id);
+    gainParameter = apvts.getRawParameterValue(ParamNames::getOPT2AGainNames().id);
 
     const auto modelJson = nlohmann::json::parse(BinaryData::compressor_json,
                                                  BinaryData::compressor_json + BinaryData::compressor_jsonSize);
@@ -75,7 +77,7 @@ void AudioPluginAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, j
 
 juce::AudioProcessorEditor* AudioPluginAudioProcessor::createEditor()
 {
-    return new juce::GenericAudioProcessorEditor(*this);
+    return new AudioPluginAudioProcessorEditor(*this);
 }
 
 bool AudioPluginAudioProcessor::hasEditor() const { return true; }
@@ -108,10 +110,10 @@ void AudioPluginAudioProcessor::setStateInformation(const void* data, int sizeIn
 juce::AudioProcessorValueTreeState::ParameterLayout AudioPluginAudioProcessor::createParameterLayout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
-    layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID {"peakReduction", 1}, "Peak Reduction",
+    layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID {ParamNames::getOPT2APeakReductionNames().id, 1}, ParamNames::getOPT2APeakReductionNames().name,
                                                            juce::NormalisableRange<float>(0.f, 100.f, 0.1f), 50.f));
-    layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID {"limit", 1}, "Limit", false));
-    layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID {"gain", 1}, "Gain",
+    layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID {ParamNames::getOPT2AModeNames().id, 1}, ParamNames::getOPT2AModeNames().name, false));
+    layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID {ParamNames::getOPT2AGainNames().id, 1}, ParamNames::getOPT2AGainNames().name,
                                                            juce::NormalisableRange<float>(-12.f, 24.f, 0.1f), 0.f));
     return layout;
 }
