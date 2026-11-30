@@ -35,7 +35,10 @@ list(FILTER OPTICAL2A_RESOURCE_FILES EXCLUDE REGEX "/\\.DS_Store$")
 
 juce_add_binary_data(optical2AData SOURCES models/compressor.json ${OPTICAL2A_RESOURCE_FILES})
 
-target_sources(optical2A PRIVATE source/PluginProcessor.cpp)
+target_sources(optical2A PRIVATE
+    source/PluginProcessor.cpp
+    source/PluginEditor.cpp
+    source/GUI/Panels/PanelLA2A.cpp)
 target_include_directories(optical2A PRIVATE libs/RTNeural)
 target_compile_definitions(optical2A PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
 target_link_libraries(optical2A
