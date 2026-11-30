@@ -25,10 +25,14 @@ AudioPluginAudioProcessor::AudioPluginAudioProcessor()
 
 AudioPluginAudioProcessor::~AudioPluginAudioProcessor() = default;
 
-void AudioPluginAudioProcessor::prepareToPlay(double, int)
+void AudioPluginAudioProcessor::prepareToPlay(double sampleRate, int)
 {
+    const auto delaySamples = static_cast<float>(sampleRate / 44100.0);
     for (auto& model : models)
+    {
+        model.get<0>().prepare(delaySamples);
         model.reset();
+    }
 
     previousGain = juce::Decibels::decibelsToGain(gainParameter->load());
 }
