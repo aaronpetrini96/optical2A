@@ -58,6 +58,8 @@ private:
     peakReductionParamSmoother,
     mixParamSmoother;
 
+    const float smoothingTime {0.02f};
+
     std::vector<std::pair<juce::AudioParameterFloat*, juce::SmoothedValue<float>*>> smootherBindings;
 
 //  ======== PARAMETERS FUNCTIONS ========

@@ -36,8 +36,8 @@ void AudioPluginAudioProcessor::prepareToPlay(double sampleRate, int samplesPerB
     dcBlocker.setCutoffFrequency(5.f);
     dcBlocker.prepare({sampleRate, static_cast<juce::uint32>(samplesPerBlock), static_cast<juce::uint32>(models.size())});
 
-    for (const auto& [param, smoother] : smootherBindings)
-        smoother->reset(sampleRate, 0.05);
+    for (const auto& binding : smootherBindings)
+        binding.second->reset(sampleRate, smoothingTime);
 
     updateSmootherFromParams(SmootherUpdateMode::initialize);
 
