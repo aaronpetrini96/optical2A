@@ -36,6 +36,9 @@ void AudioPluginAudioProcessor::prepareToPlay(double sampleRate, int samplesPerB
     dcBlocker.setCutoffFrequency(5.f);
     dcBlocker.prepare({sampleRate, static_cast<juce::uint32>(samplesPerBlock), static_cast<juce::uint32>(models.size())});
 
+    for (auto& estimator : gainReductionEstimators)
+        estimator.prepare(sampleRate);
+
     for (const auto& binding : smootherBindings)
         binding.second->reset(sampleRate, smoothingTime);
 
@@ -77,6 +80,9 @@ void AudioPluginAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, j
 
     auto* const* channels = buffer.getArrayOfWritePointers();
 
+    for (auto& estimator : gainReductionEstimators)
+        estimator.resetPeak();
+
     for (int n = 0; n < buffer.getNumSamples(); ++n)
     {
         for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
@@ -88,9 +94,18 @@ void AudioPluginAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, j
             const auto gain = juce::Decibels::decibelsToGain(params.gainParamSmoother.getNextValue());
             const auto mix = params.mixParamSmoother.getNextValue();
             alignas(RTNEURAL_DEFAULT_ALIGNMENT) float frame[3] {dry, peakReduction, limit};
-            const auto wet = gain * dcBlocker.processSample(ch, models[static_cast<size_t>(ch)].forward(frame));
+            const auto modelOutput = dcBlocker.processSample(ch, models[static_cast<size_t>(ch)].forward(frame));
+            gainReductionEstimators[static_cast<size_t>(ch)].processSample(dry, modelOutput);
+            const auto wet = gain * modelOutput;
             channels[ch][n] = dry * (1.f - mix) + wet * mix;
         }
+    }
+
+    for (size_t ch = 0; ch < static_cast<size_t>(buffer.getNumChannels()); ++ch)
+    {
+        const auto blockGainReductionDb = gainReductionEstimators[ch].getGainReductionDb();
+        if (blockGainReductionDb > gainReductionDb[ch].load())
+            gainReductionDb[ch].store(blockGainReductionDb);
     }
 }
 
@@ -182,13 +197,19 @@ void AudioPluginAudioProcessor::updateSmootherFromParams(SmootherUpdateMode init
     }
 }
 
-void AudioPluginAudioProcessor::parameterChanged(const juce::String &parameterID, float newValue)
+void AudioPluginAudioProcessor::parameterChanged(const juce::String &parameterID, const float newValue)
 {
     if (!stereoLinkParam->get())
         return;
     const size_t linkedChannel = parameterID.endsWith(ParamNames::getChannelSuffix(0)) ? 1 : 0;
     auto* linkedParam = apvts.getParameter(parameterID.dropLastCharacters(1) + ParamNames::getChannelSuffix(linkedChannel));
-    linkedParam->setValueNotifyingHost(linkedParam->convertTo0to1(newValue));
+
+    const auto currentNormalisedValue = linkedParam->getValue();
+    const auto newNormalisedValue = linkedParam->convertTo0to1(newValue);
+    if (juce::approximatelyEqual(currentNormalisedValue, newNormalisedValue))
+        return;
+
+    linkedParam->setValueNotifyingHost(newNormalisedValue);
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()

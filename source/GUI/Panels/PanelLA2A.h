@@ -48,8 +48,8 @@ private:
     AAUITools::PrintedText la2aMixLabel {"MIX", juce::Colours::black, juce::Justification::centredTop};
 
 //    GAIN REDUCTION
-//    GRDistressorMeter grMeterLA2A {audioProcessor.grLA2A, juce::Colours::black};
-//    AAUITools::PrintedText gainReductionLabel {"GAIN REDUCTION", juce::Colours::black, juce::Justification::centredTop};
+    GRDistressorMeter grMeterLA2A {audioProcessor.gainReductionDb[channel], juce::Colours::black};
+    AAUITools::PrintedText gainReductionLabel {"GAIN REDUCTION", juce::Colours::black, juce::Justification::centredTop};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PanelLA2A)
 };

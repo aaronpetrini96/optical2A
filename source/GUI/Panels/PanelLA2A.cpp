@@ -2,10 +2,10 @@
 
 PanelLA2A::PanelLA2A(AudioPluginAudioProcessor& processor, size_t channelIndex) : audioProcessor(processor), channel(channelIndex)
 {
-    for (auto* label : {&la2aGainLabel, &la2aPeakReductionLabel, &la2aCompModeLabel, &la2aLimitModeLabel, &la2aMixLabel/*, &gainReductionLabel*/})
+    for (auto* label : {&la2aGainLabel, &la2aPeakReductionLabel, &la2aCompModeLabel, &la2aLimitModeLabel, &la2aMixLabel, &gainReductionLabel})
         addAndMakeVisible(*label);
 
-//    addAndMakeVisible(grMeterLA2A);
+    addAndMakeVisible(grMeterLA2A);
 
     for (auto* imageKnob : {&la2aGainDial, &la2aPeakReductionDial})
     {
@@ -44,12 +44,12 @@ void PanelLA2A::paint(juce::Graphics& g)
 void PanelLA2A::resized()
 {
     const auto bounds = getLocalBounds().toFloat();
-//    const auto grMeterWidth = bounds.getWidth() * 0.65f;
+    const auto grMeterWidth = bounds.getWidth() * 0.65f;
     const auto grMeterHeight = bounds.getHeight() * 0.13f;
-//    const auto grMeterBounds = bounds.withSizeKeepingCentre(grMeterWidth, grMeterHeight).withY(bounds.getHeight() * 0.01f);
-//    grMeterLA2A.setBounds(grMeterBounds.toNearestInt());
-//    gainReductionLabel.setFont(VCFonts::barlowCondensedSemiBold(grMeterHeight * 0.6f));
-//    gainReductionLabel.setBounds(grMeterBounds.withY(grMeterBounds.getBottom()).toNearestInt());
+    const auto grMeterBounds = bounds.withSizeKeepingCentre(grMeterWidth, grMeterHeight).withY(bounds.getHeight() * 0.01f);
+    grMeterLA2A.setBounds(grMeterBounds.toNearestInt());
+    gainReductionLabel.setFont(VCFonts::barlowCondensedSemiBold(grMeterHeight * 0.6f));
+    gainReductionLabel.setBounds(grMeterBounds.withY(grMeterBounds.getBottom()).toNearestInt());
 
     const auto boundsF = bounds.withTrimmedTop(grMeterHeight * 0.85f);
     const auto boundsFHeight = boundsF.getHeight();
