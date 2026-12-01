@@ -16,7 +16,7 @@ void AudioPluginAudioProcessorEditor::paint(juce::Graphics& g)
 void AudioPluginAudioProcessorEditor::resized()
 {
     const auto boundsF = getLocalBounds().toFloat();
-    const auto headerHeight = boundsF.getHeight() * 0.122f;
+    const auto headerHeight = boundsF.getHeight() * 0.12f;
     headerPanel.setBounds(boundsF.withHeight(headerHeight).toNearestInt());
     panelLA2A.setBounds(boundsF.withTrimmedTop(headerHeight).toNearestInt());
 }
