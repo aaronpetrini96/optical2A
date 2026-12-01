@@ -9,7 +9,8 @@
 #include <RTNeural/RTNeural.h>
 #include "Utilities/ParamNames.h"
 
-class AudioPluginAudioProcessor : public juce::AudioProcessor
+class AudioPluginAudioProcessor : public juce::AudioProcessor,
+private juce::AudioProcessorValueTreeState::Listener
 {
 public:
     AudioPluginAudioProcessor();
@@ -65,7 +66,7 @@ private:
     };
 
     std::array<ChannelParams, numChannels> channelParams;
-
+    juce::AudioParameterBool* stereoLinkParam {nullptr};
     std::vector<std::pair<juce::AudioParameterFloat*, juce::SmoothedValue<float>*>> smootherBindings;
 
 //  ======== PARAMETERS FUNCTIONS ========
@@ -87,6 +88,7 @@ private:
     };
 
     void updateSmootherFromParams(SmootherUpdateMode init);
+    void parameterChanged(const juce::String& parameterID, float newValue) override;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioPluginAudioProcessor)
 };

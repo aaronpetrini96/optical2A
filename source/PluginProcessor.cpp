@@ -56,7 +56,9 @@ void AudioPluginAudioProcessor::prepareToPlay(double sampleRate, int samplesPerB
     }
 }
 
-void AudioPluginAudioProcessor::releaseResources() {}
+void AudioPluginAudioProcessor::releaseResources()
+{
+}
 
 bool AudioPluginAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
 {
@@ -128,10 +130,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout AudioPluginAudioProcessor::c
 {
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> params;
     constexpr int versionHint = 1;
-
+    ParamNames::ParamName names{};
     for (size_t ch = 0; ch < numChannels; ++ch)
     {
-        auto names = ParamNames::getOPT2AGainNames(ch);
+        names = ParamNames::getOPT2AGainNames(ch);
         params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float> {-12.f, 24.f, 0.1f}, 0.f));
         names = ParamNames::getOPT2APeakReductionNames(ch);
         params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float> {0.f, 100.f, 0.1f}, 50.f));
@@ -144,11 +146,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout AudioPluginAudioProcessor::c
         params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float> {0.f, 1.f, 0.01f}, 1.f));
     }
 
+    names = ParamNames::getStereoLinkNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, false));
     return {params.begin(), params.end()};
 }
 
 void AudioPluginAudioProcessor::linkParameters()
 {
+    stereoLinkParam = getParam<juce::AudioParameterBool>(ParamNames::getStereoLinkNames().id);
     for (size_t ch = 0; ch < numChannels; ++ch)
     {
         auto& params = channelParams[ch];
@@ -157,9 +162,12 @@ void AudioPluginAudioProcessor::linkParameters()
         params.modeParam = getParam<juce::AudioParameterBool>(ParamNames::getOPT2AModeNames(ch).id);
         params.mixParam = getParam<juce::AudioParameterFloat>(ParamNames::getOPT2AMixNames(ch).id);
 
-        smootherBindings.push_back({params.gainParam, &params.gainParamSmoother});
-        smootherBindings.push_back({params.peakReductionParam, &params.peakReductionParamSmoother});
-        smootherBindings.push_back({params.mixParam, &params.mixParamSmoother});
+        smootherBindings.emplace_back(params.gainParam, &params.gainParamSmoother);
+        smootherBindings.emplace_back(params.peakReductionParam, &params.peakReductionParamSmoother);
+        smootherBindings.emplace_back(params.mixParam, &params.mixParamSmoother);
+
+        for (auto* param : std::initializer_list<juce::RangedAudioParameter*> {params.gainParam, params.peakReductionParam, params.modeParam, params.mixParam})
+            apvts.addParameterListener(param->paramID, this);
     }
 }
 
@@ -172,6 +180,15 @@ void AudioPluginAudioProcessor::updateSmootherFromParams(SmootherUpdateMode init
         else
             smoother->setTargetValue(param->get());
     }
+}
+
+void AudioPluginAudioProcessor::parameterChanged(const juce::String &parameterID, float newValue)
+{
+    if (!stereoLinkParam->get())
+        return;
+    const size_t linkedChannel = parameterID.endsWith(ParamNames::getChannelSuffix(0)) ? 1 : 0;
+    auto* linkedParam = apvts.getParameter(parameterID.dropLastCharacters(1) + ParamNames::getChannelSuffix(linkedChannel));
+    linkedParam->setValueNotifyingHost(linkedParam->convertTo0to1(newValue));
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
