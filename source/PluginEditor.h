@@ -16,10 +16,11 @@ private:
     AudioPluginAudioProcessor& audioProcessor;
 
     const int guiWidth {890};
-    const int guiHeight {342};
+    const int guiHeight {643};
 
     HeaderPanel headerPanel;
-    PanelLA2A panelLA2A {audioProcessor};
+    PanelLA2A panelLA2ALeft {audioProcessor, 0};
+    PanelLA2A panelLA2ARight {audioProcessor, 1};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioPluginAudioProcessorEditor)
 };

@@ -44,21 +44,27 @@ public:
     juce::AudioProcessorValueTreeState apvts {*this, nullptr, "Parameters", createParameterLayout()};
 
 private:
+    static constexpr size_t numChannels {2};
+    const float smoothingTime {0.02f};
+
     using ModelType = RTNeural::ModelT<float, 3, 1, RTNeural::GRULayerT<float, 3, 32, RTNeural::SampleRateCorrectionMode::LinInterp>, RTNeural::DenseT<float, 32, 1>>;
-    std::array<ModelType, 2> models;
+    std::array<ModelType, numChannels> models;
     juce::dsp::FirstOrderTPTFilter<float> dcBlocker;
 
-    juce::AudioParameterFloat* gainParam {nullptr};
-    juce::AudioParameterFloat* peakReductionParam {nullptr};
-    juce::AudioParameterBool* modeParam {nullptr};
-    juce::AudioParameterFloat* mixParam {nullptr};
+    struct ChannelParams
+    {
+        juce::AudioParameterFloat* gainParam {nullptr};
+        juce::AudioParameterFloat* peakReductionParam {nullptr};
+        juce::AudioParameterBool* modeParam {nullptr};
+        juce::AudioParameterFloat* mixParam {nullptr};
 
-    juce::SmoothedValue<float>
-    gainParamSmoother,
-    peakReductionParamSmoother,
-    mixParamSmoother;
+        juce::SmoothedValue<float>
+        gainParamSmoother,
+        peakReductionParamSmoother,
+        mixParamSmoother;
+    };
 
-    const float smoothingTime {0.02f};
+    std::array<ChannelParams, numChannels> channelParams;
 
     std::vector<std::pair<juce::AudioParameterFloat*, juce::SmoothedValue<float>*>> smootherBindings;
 

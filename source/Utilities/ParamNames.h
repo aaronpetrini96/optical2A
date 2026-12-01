@@ -9,10 +9,10 @@ namespace ParamNames
         juce::String name;
     };
 
-    // === OPT-2A ===
-    inline ParamName getOPT2AGainNames() { return {"OPT2AGain", "OPT-2A Gain"}; }
-    inline ParamName getOPT2APeakReductionNames() { return {"OPT2APeakReduction", "OPT-2A Peak Reduction"}; }
-    inline ParamName getOPT2AModeNames() { return {"OPT2AMode", "OPT-2A Mode"}; }
-    inline ParamName getOPT2AMixNames() { return {"OPT2AMix", "OPT-2A Mix"}; }
+    inline juce::String getChannelSuffix(const size_t channel) {return channel == 0 ? "L" : "R";}
+    inline ParamName    getOPT2AGainNames(const size_t channel) { return {"OPT2AGain" + getChannelSuffix(channel), "OPT-2A Gain " + getChannelSuffix(channel)}; }
+    inline ParamName    getOPT2APeakReductionNames(const size_t channel) { return {"OPT2APeakReduction" + getChannelSuffix(channel), "OPT-2A Peak Reduction " + getChannelSuffix(channel)}; }
+    inline ParamName    getOPT2AModeNames(const size_t channel) { return {"OPT2AMode" + getChannelSuffix(channel), "OPT-2A Mode " + getChannelSuffix(channel)}; }
+    inline ParamName    getOPT2AMixNames(const size_t channel) { return {"OPT2AMix" + getChannelSuffix(channel), "OPT-2A Mix " + getChannelSuffix(channel)}; }
 //    inline ParamName getOPT2ABypassNames() { return {"OPT2ABypass", "OPT-2A Bypass"}; }
 }

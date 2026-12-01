@@ -1,6 +1,6 @@
 #include "PanelLA2A.h"
 
-PanelLA2A::PanelLA2A(AudioPluginAudioProcessor& processor) : audioProcessor(processor)
+PanelLA2A::PanelLA2A(AudioPluginAudioProcessor& processor, size_t channelIndex) : audioProcessor(processor), channel(channelIndex)
 {
     for (auto* label : {&la2aGainLabel, &la2aPeakReductionLabel, &la2aCompModeLabel, &la2aLimitModeLabel, &la2aMixLabel/*, &gainReductionLabel*/})
         addAndMakeVisible(*label);
