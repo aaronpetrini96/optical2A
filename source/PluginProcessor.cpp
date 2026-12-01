@@ -93,8 +93,8 @@ void AudioPluginAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, j
             const auto limit = params.modeParam->get() ? 1.f : 0.f;
             const auto gain = juce::Decibels::decibelsToGain(params.gainParamSmoother.getNextValue());
             const auto mix = params.mixParamSmoother.getNextValue();
-            alignas(RTNEURAL_DEFAULT_ALIGNMENT) float frame[3] {dry, peakReduction, limit};
-            const auto modelOutput = dcBlocker.processSample(ch, models[static_cast<size_t>(ch)].forward(frame));
+            alignas(RTNEURAL_DEFAULT_ALIGNMENT) float frame[3] {dry * calibrationGain, peakReduction, limit};
+            const auto modelOutput = dcBlocker.processSample(ch, models[static_cast<size_t>(ch)].forward(frame)) / calibrationGain;
             gainReductionEstimators[static_cast<size_t>(ch)].processSample(dry, modelOutput);
             const auto wet = gain * modelOutput;
             channels[ch][n] = dry * (1.f - mix) + wet * mix;

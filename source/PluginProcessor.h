@@ -50,6 +50,7 @@ public:
 
 private:
     const float smoothingTime {0.02f};
+    const float calibrationGain {juce::Decibels::decibelsToGain(8.f)};
 
     using ModelType = RTNeural::ModelT<float, 3, 1, RTNeural::GRULayerT<float, 3, 32, RTNeural::SampleRateCorrectionMode::LinInterp>, RTNeural::DenseT<float, 32, 1>>;
     std::array<ModelType, numChannels> models;
