@@ -18,7 +18,7 @@ private:
     const int guiWidth {890};
     const int guiHeight {643};
 
-    HeaderPanel headerPanel;
+    HeaderPanel headerPanel { audioProcessor};
     PanelLA2A panelLA2ALeft {audioProcessor, 0};
     PanelLA2A panelLA2ARight {audioProcessor, 1};
 
