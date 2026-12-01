@@ -40,6 +40,7 @@ public:
 
     void getStateInformation(juce::MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
+    juce::AudioProcessorParameter* getBypassParameter() const override;
 
     //======================= PARAMETER LAYOUT =======================
     juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -71,6 +72,8 @@ private:
 
     std::array<ChannelParams, numChannels> channelParams;
     juce::AudioParameterBool* stereoLinkParam {nullptr};
+    juce::AudioParameterBool* bypassParam {nullptr};
+    juce::SmoothedValue<float> bypassSmoother;
     std::array<GainReductionEstimator, numChannels> gainReductionEstimators;
 
     std::vector<std::pair<juce::AudioParameterFloat*, juce::SmoothedValue<float>*>> smootherBindings;
@@ -94,6 +97,7 @@ private:
     };
 
     void updateSmootherFromParams(SmootherUpdateMode init);
+    float processCompressorSample(size_t channel, float dry);
     void parameterChanged(const juce::String& parameterID, float newValue) override;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioPluginAudioProcessor)

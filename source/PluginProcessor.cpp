@@ -43,9 +43,10 @@ void AudioPluginAudioProcessor::prepareToPlay(double sampleRate, int samplesPerB
         binding.second->reset(sampleRate, smoothingTime);
 
     updateSmootherFromParams(SmootherUpdateMode::initialize);
+    bypassSmoother.reset(sampleRate, smoothingTime);
+    bypassSmoother.setCurrentAndTargetValue(bypassParam->get() ? 1.f : 0.f);
 
     const auto warmUpSamples = static_cast<int>(sampleRate * 0.5);
-
     for (int ch = 0; ch < static_cast<int>(models.size()); ++ch)
     {
         const auto& params = channelParams[static_cast<size_t>(ch)];
@@ -77,6 +78,7 @@ void AudioPluginAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, j
     juce::ScopedNoDenormals noDenormals;
 
     updateSmootherFromParams(SmootherUpdateMode::liveInRealTime);
+    bypassSmoother.setTargetValue(bypassParam->get() ? 1.f : 0.f);
 
     auto* const* channels = buffer.getArrayOfWritePointers();
 
@@ -85,18 +87,12 @@ void AudioPluginAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, j
 
     for (int n = 0; n < buffer.getNumSamples(); ++n)
     {
+        const auto bypass = bypassSmoother.getNextValue();
         for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
         {
             const auto dry = channels[ch][n];
-            auto& params = channelParams[static_cast<size_t>(ch)];
-            const auto peakReduction = params.peakReductionParamSmoother.getNextValue() * 0.01f;
-            const auto limit = params.modeParam->get() ? 1.f : 0.f;
-            const auto gain = juce::Decibels::decibelsToGain(params.gainParamSmoother.getNextValue());
-            const auto mix = params.mixParamSmoother.getNextValue();
-            alignas(RTNEURAL_DEFAULT_ALIGNMENT) float frame[3] {dry * calibrationGain, peakReduction, limit};
-            const auto modelOutput = dcBlocker.processSample(ch, models[static_cast<size_t>(ch)].forward(frame)) / calibrationGain;
-            gainReductionEstimators[static_cast<size_t>(ch)].processSample(dry, modelOutput);
-            const auto wet = gain * modelOutput;
+            const auto wet = processCompressorSample(static_cast<size_t>(ch), dry);
+            const auto mix = channelParams[static_cast<size_t>(ch)].mixParamSmoother.getNextValue() * (1.f - bypass);
             channels[ch][n] = dry * (1.f - mix) + wet * mix;
         }
     }
@@ -141,6 +137,11 @@ void AudioPluginAudioProcessor::setStateInformation(const void* data, int sizeIn
             apvts.replaceState(juce::ValueTree::fromXml(*xml));
 }
 
+juce::AudioProcessorParameter* AudioPluginAudioProcessor::getBypassParameter() const
+{
+    return bypassParam;
+}
+
 juce::AudioProcessorValueTreeState::ParameterLayout AudioPluginAudioProcessor::createParameterLayout()
 {
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> params;
@@ -163,12 +164,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout AudioPluginAudioProcessor::c
 
     names = ParamNames::getStereoLinkNames();
     params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, true));
+    names = ParamNames::getBypassNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, false));
     return {params.begin(), params.end()};
 }
 
 void AudioPluginAudioProcessor::linkParameters()
 {
     stereoLinkParam = getParam<juce::AudioParameterBool>(ParamNames::getStereoLinkNames().id);
+    bypassParam = getParam<juce::AudioParameterBool>(ParamNames::getBypassNames().id);
     for (size_t ch = 0; ch < numChannels; ++ch)
     {
         auto& params = channelParams[ch];
@@ -195,6 +199,20 @@ void AudioPluginAudioProcessor::updateSmootherFromParams(SmootherUpdateMode init
         else
             smoother->setTargetValue(param->get());
     }
+}
+
+float AudioPluginAudioProcessor::processCompressorSample(const size_t channel, const float dry)
+{
+    auto& params = channelParams[channel];
+    const auto peakReduction = params.peakReductionParamSmoother.getNextValue() * 0.01f;
+    const auto limit = params.modeParam->get() ? 1.f : 0.f;
+    const auto gain = juce::Decibels::decibelsToGain(params.gainParamSmoother.getNextValue());
+
+    alignas(RTNEURAL_DEFAULT_ALIGNMENT) float frame[3] {dry * calibrationGain, peakReduction, limit};
+    const auto modelOutput = dcBlocker.processSample(static_cast<int>(channel), models[channel].forward(frame)) / calibrationGain;
+    gainReductionEstimators[channel].processSample(dry, modelOutput);
+
+    return gain * modelOutput;
 }
 
 void AudioPluginAudioProcessor::parameterChanged(const juce::String &parameterID, const float newValue)
