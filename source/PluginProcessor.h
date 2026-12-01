@@ -7,6 +7,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_dsp/juce_dsp.h>
 #include <RTNeural/RTNeural.h>
+#include "Utilities/ParamNames.h"
 
 class AudioPluginAudioProcessor : public juce::AudioProcessor
 {
@@ -38,20 +39,46 @@ public:
     void getStateInformation(juce::MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
 
-    juce::AudioProcessorValueTreeState apvts;
+    //======================= PARAMETER LAYOUT =======================
+    juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+    juce::AudioProcessorValueTreeState apvts {*this, nullptr, "Parameters", createParameterLayout()};
 
 private:
     using ModelType = RTNeural::ModelT<float, 3, 1, RTNeural::GRULayerT<float, 3, 32, RTNeural::SampleRateCorrectionMode::LinInterp>, RTNeural::DenseT<float, 32, 1>>;
     std::array<ModelType, 2> models;
     juce::dsp::FirstOrderTPTFilter<float> dcBlocker;
 
-    std::atomic<float>* peakReductionParameter = nullptr;
-    std::atomic<float>* limitParameter = nullptr;
-    std::atomic<float>* gainParameter = nullptr;
+    juce::AudioParameterFloat* gainParam {nullptr};
+    juce::AudioParameterFloat* peakReductionParam {nullptr};
+    juce::AudioParameterBool* modeParam {nullptr};
+    juce::AudioParameterFloat* mixParam {nullptr};
 
-    float previousGain {1.f};
+    juce::SmoothedValue<float>
+    gainParamSmoother,
+    peakReductionParamSmoother,
+    mixParamSmoother;
 
-    static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+    std::vector<std::pair<juce::AudioParameterFloat*, juce::SmoothedValue<float>*>> smootherBindings;
+
+//  ======== PARAMETERS FUNCTIONS ========
+    // === ParamGetter ===
+    template <typename ParamType>
+    ParamType* getParam(const juce::String& paramID)
+    {
+        auto* param = dynamic_cast<ParamType*>(apvts.getParameter(paramID));
+        jassert(param != nullptr);
+        return param;
+    }
+
+    void linkParameters();
+
+    enum class SmootherUpdateMode
+    {
+        initialize,
+        liveInRealTime
+    };
+
+    void updateSmootherFromParams(SmootherUpdateMode init);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioPluginAudioProcessor)
 };

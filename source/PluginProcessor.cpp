@@ -4,17 +4,13 @@
 #include "PluginProcessor.h"
 #include "BinaryData.h"
 #include "PluginEditor.h"
-#include "Utilities/ParamNames.h"
 
 AudioPluginAudioProcessor::AudioPluginAudioProcessor()
     : AudioProcessor(BusesProperties()
                          .withInput("Input", juce::AudioChannelSet::stereo(), true)
-                         .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts(*this, nullptr, "Parameters", createParameterLayout())
+                         .withOutput("Output", juce::AudioChannelSet::stereo(), true))
 {
-    peakReductionParameter = apvts.getRawParameterValue(ParamNames::getOPT2APeakReductionNames().id);
-    limitParameter = apvts.getRawParameterValue(ParamNames::getOPT2AModeNames().id);
-    gainParameter = apvts.getRawParameterValue(ParamNames::getOPT2AGainNames().id);
+    linkParameters();
 
     const auto modelJson = nlohmann::json::parse(BinaryData::compressor_json,
                                                  BinaryData::compressor_json + BinaryData::compressor_jsonSize);
@@ -29,7 +25,7 @@ AudioPluginAudioProcessor::~AudioPluginAudioProcessor() = default;
 
 void AudioPluginAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
-    const auto delaySamples = static_cast<float>(sampleRate / 44100.0);
+    const auto delaySamples = juce::jmax(1.f, static_cast<float>(sampleRate / 44100.0));
     for (auto& model : models)
     {
         model.get<0>().prepare(delaySamples);
@@ -40,8 +36,13 @@ void AudioPluginAudioProcessor::prepareToPlay(double sampleRate, int samplesPerB
     dcBlocker.setCutoffFrequency(5.f);
     dcBlocker.prepare({sampleRate, static_cast<juce::uint32>(samplesPerBlock), static_cast<juce::uint32>(models.size())});
 
-    const auto peakReduction = peakReductionParameter->load() * 0.01f;
-    const auto limit = limitParameter->load();
+    for (const auto& [param, smoother] : smootherBindings)
+        smoother->reset(sampleRate, 0.05);
+
+    updateSmootherFromParams(SmootherUpdateMode::initialize);
+
+    const auto peakReduction = peakReductionParam->get() * 0.01f;
+    const auto limit = modeParam->get() ? 1.f : 0.f;
     alignas(RTNEURAL_DEFAULT_ALIGNMENT) float frame[3] {0.f, peakReduction, limit};
     const auto warmUpSamples = static_cast<int>(sampleRate * 0.5);
 
@@ -52,8 +53,6 @@ void AudioPluginAudioProcessor::prepareToPlay(double sampleRate, int samplesPerB
             dcBlocker.processSample(ch, models[static_cast<size_t>(ch)].forward(frame));
         }
     }
-
-    previousGain = juce::Decibels::decibelsToGain(gainParameter->load());
 }
 
 void AudioPluginAudioProcessor::releaseResources() {}
@@ -71,25 +70,26 @@ void AudioPluginAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, j
 {
     juce::ScopedNoDenormals noDenormals;
 
-    const float peakReduction = peakReductionParameter->load() / 100.f;
-    const float limit = limitParameter->load();
-    alignas(RTNEURAL_DEFAULT_ALIGNMENT) float frame[3] {0.f, peakReduction, limit};
+    updateSmootherFromParams(SmootherUpdateMode::liveInRealTime);
 
-    for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
+    const auto limit = modeParam->get() ? 1.f : 0.f;
+    alignas(RTNEURAL_DEFAULT_ALIGNMENT) float frame[3] {0.f, 0.f, limit};
+    auto* const* channels = buffer.getArrayOfWritePointers();
+
+    for (int n = 0; n < buffer.getNumSamples(); ++n)
     {
-        auto* samples = buffer.getWritePointer(ch);
-        auto& model = models[static_cast<size_t>(ch)];
+        frame[1] = peakReductionParamSmoother.getNextValue() * 0.01f;
+        const auto gain = juce::Decibels::decibelsToGain(gainParamSmoother.getNextValue());
+        const auto mix = mixParamSmoother.getNextValue();
 
-        for (int n = 0; n < buffer.getNumSamples(); ++n)
+        for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
         {
-            frame[0] = samples[n];
-            samples[n] = dcBlocker.processSample(ch, model.forward(frame));
+            const auto dry = channels[ch][n];
+            frame[0] = dry;
+            const auto wet = gain * dcBlocker.processSample(ch, models[static_cast<size_t>(ch)].forward(frame));
+            channels[ch][n] = dry * (1.f - mix) + wet * mix;
         }
     }
-
-    const float gain = juce::Decibels::decibelsToGain(gainParameter->load());
-    buffer.applyGainRamp(0, buffer.getNumSamples(), previousGain, gain);
-    previousGain = gain;
 }
 
 juce::AudioProcessorEditor* AudioPluginAudioProcessor::createEditor()
@@ -126,13 +126,48 @@ void AudioPluginAudioProcessor::setStateInformation(const void* data, int sizeIn
 
 juce::AudioProcessorValueTreeState::ParameterLayout AudioPluginAudioProcessor::createParameterLayout()
 {
-    juce::AudioProcessorValueTreeState::ParameterLayout layout;
-    layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID {ParamNames::getOPT2APeakReductionNames().id, 1}, ParamNames::getOPT2APeakReductionNames().name,
-                                                           juce::NormalisableRange<float>(0.f, 100.f, 0.1f), 50.f));
-    layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID {ParamNames::getOPT2AModeNames().id, 1}, ParamNames::getOPT2AModeNames().name, false));
-    layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID {ParamNames::getOPT2AGainNames().id, 1}, ParamNames::getOPT2AGainNames().name,
-                                                           juce::NormalisableRange<float>(-12.f, 24.f, 0.1f), 0.f));
-    return layout;
+    std::vector<std::unique_ptr<juce::RangedAudioParameter>> params;
+    constexpr int versionHint = 1;
+
+    auto names = ParamNames::getOPT2AGainNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float> {-12.f, 24.f, 0.1f}, 0.f));
+    names = ParamNames::getOPT2APeakReductionNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float> {0.f, 100.f, 0.1f}, 50.f));
+    names = ParamNames::getOPT2AModeNames();
+    const auto modeAttributes = juce::AudioParameterBoolAttributes()
+                                    .withStringFromValueFunction([] (bool isLimit, int) { return juce::String(isLimit ? "Limit" : "Comp"); })
+                                    .withValueFromStringFunction([] (const juce::String& text) { return text.equalsIgnoreCase("Limit"); });
+    params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, false, modeAttributes));
+    names = ParamNames::getOPT2AMixNames();
+    params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float> {0.f, 1.f, 0.01f}, 1.f));
+
+    return {params.begin(), params.end()};
+}
+
+void AudioPluginAudioProcessor::linkParameters()
+{
+    gainParam = getParam<juce::AudioParameterFloat>(ParamNames::getOPT2AGainNames().id);
+    peakReductionParam = getParam<juce::AudioParameterFloat>(ParamNames::getOPT2APeakReductionNames().id);
+    modeParam = getParam<juce::AudioParameterBool>(ParamNames::getOPT2AModeNames().id);
+    mixParam = getParam<juce::AudioParameterFloat>(ParamNames::getOPT2AMixNames().id);
+
+    smootherBindings =
+    {
+        {gainParam, &gainParamSmoother},
+        {peakReductionParam, &peakReductionParamSmoother},
+        {mixParam, &mixParamSmoother}
+    };
+}
+
+void AudioPluginAudioProcessor::updateSmootherFromParams(SmootherUpdateMode init)
+{
+    for (const auto& [param, smoother] : smootherBindings)
+    {
+        if (init == SmootherUpdateMode::initialize)
+            smoother->setCurrentAndTargetValue(param->get());
+        else
+            smoother->setTargetValue(param->get());
+    }
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
