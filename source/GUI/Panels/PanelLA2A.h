@@ -52,5 +52,8 @@ private:
     GRDistressorMeter grMeterLA2A {audioProcessor.gainReductionDb[channel], juce::Colours::black};
     AAUITools::PrintedText gainReductionLabel {"GAIN REDUCTION", juce::Colours::black, juce::Justification::centredTop};
 
+    const juce::String channelName {channel == 0 ? "LEFT CHANNEL" : "RIGHT CHANNEL"};
+    std::array<AAUITools::PrintedText, 2> channelLabels {AAUITools::PrintedText {channelName}, AAUITools::PrintedText {channelName}};
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PanelLA2A)
 };

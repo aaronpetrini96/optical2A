@@ -4,6 +4,8 @@ PanelLA2A::PanelLA2A(AudioPluginAudioProcessor& processor, size_t channelIndex) 
 {
     for (auto* label : {&la2aGainLabel, &la2aPeakReductionLabel, &la2aMixLabel, &gainReductionLabel})
         addAndMakeVisible(*label);
+    for (auto& label : channelLabels)
+        addAndMakeVisible(label);
 
     addAndMakeVisible(grMeterLA2A);
 
@@ -48,8 +50,8 @@ void PanelLA2A::paint(juce::Graphics& g)
 void PanelLA2A::resized()
 {
     const auto bounds = getLocalBounds().toFloat();
-    const auto grMeterWidth = bounds.getWidth() * 0.65f;
-    const auto grMeterHeight = bounds.getHeight() * 0.13f;
+    const auto grMeterWidth = bounds.getWidth() * 0.625f;
+    const auto grMeterHeight = bounds.getHeight() * 0.125f;
     const auto grMeterBounds = bounds.withSizeKeepingCentre(grMeterWidth, grMeterHeight).withY(bounds.getHeight() * 0.01f);
     grMeterLA2A.setBounds(grMeterBounds.toNearestInt());
     gainReductionLabel.setFont(AAFonts::barlowCondensedSemiBold(grMeterHeight * 0.65f));
@@ -60,7 +62,7 @@ void PanelLA2A::resized()
     const auto boundsFWidth = boundsF.getWidth();
 
     knobSize = boundsFHeight * 0.65f;
-    const auto knobActualSize = boundsFHeight * 0.77f;
+    const auto knobActualSize = boundsFHeight * 0.7f;
     const auto knobBounds = boundsF.withSizeKeepingCentre(knobActualSize, knobActualSize);
     const auto knobsGap = knobSize;
     const auto gainDialBounds = knobBounds.translated(-knobsGap, 0.f);
@@ -96,4 +98,13 @@ void PanelLA2A::resized()
     const auto linkIconCX = (grMeterBounds.getRight() + boundsFWidth - rackEarWidth) * 0.5f;
     const auto linkIconBounds = juce::Rectangle<float>(linkIconSize, linkIconSize).withCentre({linkIconCX, grMeterBounds.getCentreY()});
     linkIconButton.setBounds(linkIconBounds.toNearestInt());
+
+    for (size_t ear = 0; ear < channelLabels.size(); ++ear)
+    {
+        const auto earCX = rackEarWidth * 0.5f + static_cast<float>(ear) * (bounds.getWidth() - rackEarWidth);
+        const auto channelLabelBounds = juce::Rectangle<float>(bounds.getHeight() * 0.7f, rackEarWidth).withCentre({earCX, bounds.getCentreY()});
+        channelLabels[ear].setFont(AAFonts::barlowCondensedMedium(channelLabelBounds.getHeight() * 0.75f).withExtraKerningFactor(0.15f));
+        channelLabels[ear].setBounds(channelLabelBounds.toNearestInt());
+        channelLabels[ear].setTransform(juce::AffineTransform::rotation(-juce::MathConstants<float>::halfPi, channelLabelBounds.getCentreX(), channelLabelBounds.getCentreY()));
+    }
 }
