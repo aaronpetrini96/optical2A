@@ -4,7 +4,7 @@
 
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
-#include "../VCLook.h"
+#include "../AALook.h"
 
 class AAMetalToggleSwitch : public juce::Component
 {
@@ -33,7 +33,7 @@ public:
 
         const auto labelHeight = boundsFHeight * 0.25f;
         for (auto* label : {&topLabel, &bottomLabel})
-            label->setFont(VCFonts::barlowCondensedSemiBold(labelHeight * 0.95f));
+            label->setFont(AAFonts::barlowCondensedSemiBold(labelHeight * 0.95f));
         topLabel.setBounds(boundsF.withHeight(labelHeight).toNearestInt());
         bottomLabel.setBounds(boundsF.withHeight(labelHeight).withBottomY(boundsFHeight).toNearestInt());
     }

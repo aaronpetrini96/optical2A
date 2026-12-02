@@ -1,6 +1,6 @@
 #pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
-#include "../VCLook.h"
+#include "../AALook.h"
 
 class GRDistressorMeter : public juce::Component, private juce::Timer
 {
@@ -16,7 +16,7 @@ public:
         const auto boundsF = getLocalBounds().toFloat();
         const auto columnWidth = boundsF.getWidth() / static_cast<float> (numberOfLights);
         const auto halfHeight = boundsF.getHeight() * 0.5f;
-        const auto labelFont = VCFonts::barlowCondensedSemiBold (halfHeight * 0.925f);
+        const auto labelFont = AAFonts::barlowCondensedSemiBold (halfHeight * 0.925f);
 
         for (const auto isGlowPass : { true, false })
         {
@@ -67,7 +67,7 @@ private:
             return;
         }
 
-        g.setColour (VCColors::almostBlack);
+        g.setColour (juce::Colours::black);
         g.fillEllipse (ledBounds.withSizeKeepingCentre (lightDiameter, lightDiameter));
 
         const auto centreColour = ledColour.withMultipliedBrightness (0.4f).interpolatedWith (ledColour.interpolatedWith (juce::Colours::white, 0.5f), litAmount);

@@ -1,6 +1,6 @@
 #pragma once
 #include "../../PluginProcessor.h"
-#include "../VCLook.h"
+#include "../AALook.h"
 #include "../Components/RotaryImageKnob.h"
 #include "../Components/ArcImageKnob.h"
 #include "../Components/GRDistressorMeter.h"
