@@ -2,7 +2,6 @@
 
 #include "PluginProcessor.h"
 #include "GUI/Panels/PanelLA2A.h"
-// #include "GUI/Panels/HeaderPanel.h"
 
 class AudioPluginAudioProcessorEditor : public juce::AudioProcessorEditor
 {
@@ -18,7 +17,6 @@ private:
     const int guiWidth {890};
     const int guiHeight {605};
 
-    // HeaderPanel headerPanel { audioProcessor};
     PanelLA2A panelLA2ALeft {audioProcessor, 0};
     PanelLA2A panelLA2ARight {audioProcessor, 1};
 
