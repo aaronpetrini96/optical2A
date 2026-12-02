@@ -43,8 +43,6 @@ void AudioPluginAudioProcessor::prepareToPlay(double sampleRate, int samplesPerB
         binding.second->reset(sampleRate, smoothingTime);
 
     updateSmootherFromParams(SmootherUpdateMode::initialize);
-    bypassSmoother.reset(sampleRate, smoothingTime);
-    bypassSmoother.setCurrentAndTargetValue(bypassParam->get() ? 1.f : 0.f);
 
     const auto warmUpSamples = static_cast<int>(sampleRate * 0.5);
     for (int ch = 0; ch < static_cast<int>(models.size()); ++ch)
@@ -78,7 +76,6 @@ void AudioPluginAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, j
     juce::ScopedNoDenormals noDenormals;
 
     updateSmootherFromParams(SmootherUpdateMode::liveInRealTime);
-    bypassSmoother.setTargetValue(bypassParam->get() ? 1.f : 0.f);
 
     auto* const* channels = buffer.getArrayOfWritePointers();
 
@@ -87,12 +84,14 @@ void AudioPluginAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, j
 
     for (int n = 0; n < buffer.getNumSamples(); ++n)
     {
-        const auto bypass = bypassSmoother.getNextValue();
+        const auto bypass = bypassParamSmoother.getNextValue();
         for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
         {
             const auto dry = channels[ch][n];
             const auto wet = processCompressorSample(static_cast<size_t>(ch), dry);
-            const auto mix = channelParams[static_cast<size_t>(ch)].mixParamSmoother.getNextValue() * (1.f - bypass);
+            auto& params = channelParams[static_cast<size_t>(ch)];
+            const auto unitBypass = params.bypassParamSmoother.getNextValue();
+            const auto mix = params.mixParamSmoother.getNextValue() * (1.f - bypass) * (1.f - unitBypass);
             channels[ch][n] = dry * (1.f - mix) + wet * mix;
         }
     }
@@ -160,6 +159,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout AudioPluginAudioProcessor::c
         params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, false, modeAttributes));
         names = ParamNames::getOPT2AMixNames(ch);
         params.emplace_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(names.id, versionHint), names.name, juce::NormalisableRange<float> {0.f, 1.f, 0.01f}, 1.f));
+        names = ParamNames::getOPT2ABypassNames(ch);
+        params.emplace_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(names.id, versionHint), names.name, false));
     }
 
     names = ParamNames::getStereoLinkNames();
@@ -173,6 +174,7 @@ void AudioPluginAudioProcessor::linkParameters()
 {
     stereoLinkParam = getParam<juce::AudioParameterBool>(ParamNames::getStereoLinkNames().id);
     bypassParam = getParam<juce::AudioParameterBool>(ParamNames::getBypassNames().id);
+    smootherBindings.emplace_back(bypassParam, &bypassParamSmoother);
     for (size_t ch = 0; ch < numChannels; ++ch)
     {
         auto& params = channelParams[ch];
@@ -180,12 +182,14 @@ void AudioPluginAudioProcessor::linkParameters()
         params.peakReductionParam = getParam<juce::AudioParameterFloat>(ParamNames::getOPT2APeakReductionNames(ch).id);
         params.modeParam = getParam<juce::AudioParameterBool>(ParamNames::getOPT2AModeNames(ch).id);
         params.mixParam = getParam<juce::AudioParameterFloat>(ParamNames::getOPT2AMixNames(ch).id);
+        params.bypassParam = getParam<juce::AudioParameterBool>(ParamNames::getOPT2ABypassNames(ch).id);
 
         smootherBindings.emplace_back(params.gainParam, &params.gainParamSmoother);
         smootherBindings.emplace_back(params.peakReductionParam, &params.peakReductionParamSmoother);
         smootherBindings.emplace_back(params.mixParam, &params.mixParamSmoother);
+        smootherBindings.emplace_back(params.bypassParam, &params.bypassParamSmoother);
 
-        for (auto* param : std::initializer_list<juce::RangedAudioParameter*> {params.gainParam, params.peakReductionParam, params.modeParam, params.mixParam})
+        for (auto* param : std::initializer_list<juce::RangedAudioParameter*> {params.gainParam, params.peakReductionParam, params.modeParam, params.mixParam, params.bypassParam})
             apvts.addParameterListener(param->paramID, this);
     }
 }
@@ -194,10 +198,11 @@ void AudioPluginAudioProcessor::updateSmootherFromParams(SmootherUpdateMode init
 {
     for (const auto& [param, smoother] : smootherBindings)
     {
+        const auto targetValue = param->convertFrom0to1(param->getValue());
         if (init == SmootherUpdateMode::initialize)
-            smoother->setCurrentAndTargetValue(param->get());
+            smoother->setCurrentAndTargetValue(targetValue);
         else
-            smoother->setTargetValue(param->get());
+            smoother->setTargetValue(targetValue);
     }
 }
 

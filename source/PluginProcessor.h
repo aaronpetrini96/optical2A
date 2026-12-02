@@ -63,20 +63,22 @@ private:
         juce::AudioParameterFloat* peakReductionParam {nullptr};
         juce::AudioParameterBool* modeParam {nullptr};
         juce::AudioParameterFloat* mixParam {nullptr};
+        juce::AudioParameterBool* bypassParam {nullptr};
 
         juce::SmoothedValue<float>
         gainParamSmoother,
         peakReductionParamSmoother,
-        mixParamSmoother;
+        mixParamSmoother,
+        bypassParamSmoother;
     };
 
     std::array<ChannelParams, numChannels> channelParams;
     juce::AudioParameterBool* stereoLinkParam {nullptr};
     juce::AudioParameterBool* bypassParam {nullptr};
-    juce::SmoothedValue<float> bypassSmoother;
+    juce::SmoothedValue<float> bypassParamSmoother;
     std::array<GainReductionEstimator, numChannels> gainReductionEstimators;
 
-    std::vector<std::pair<juce::AudioParameterFloat*, juce::SmoothedValue<float>*>> smootherBindings;
+    std::vector<std::pair<juce::RangedAudioParameter*, juce::SmoothedValue<float>*>> smootherBindings;
 
 //  ======== PARAMETERS FUNCTIONS ========
     // === ParamGetter ===

@@ -4,6 +4,7 @@
 #include "../Components/RotaryImageKnob.h"
 #include "../Components/ArcImageKnob.h"
 #include "../Components/GRDistressorMeter.h"
+#include "../Components/AAMetalToggleSwitch.h"
 #include "../../Utilities/ParamNames.h"
 
 class PanelLA2A : public juce::Component
@@ -16,17 +17,15 @@ public:
 
 private:
     float knobSize {0.f};
-    const int bigKnobMouseDragSensitivity{400};
+    const int bigKnobMouseDragSensitivity{350};
     AudioPluginAudioProcessor& audioProcessor;
     const size_t channel;
 
 //   IMAGE LOADING
-    const juce::Image clearBackground {juce::ImageCache::getFromMemory(BinaryData::panelLA2A_png, BinaryData::panelLA2A_pngSize)};
+    const juce::Image clearBackground {juce::ImageCache::getFromMemory(BinaryData::panelWithEars_png, BinaryData::panelWithEars_pngSize)};
     const juce::Image la2aKnobImage {juce::ImageCache::getFromMemory(BinaryData::knobLa2aBase_png, BinaryData::knobLa2aBase_pngSize)};
     const juce::Image la2aKnobRotorImage {juce::ImageCache::getFromMemory(BinaryData::knobLa2aRotorCentred_png, BinaryData::knobLa2aRotorCentred_pngSize)};
     const juce::Image la2aMixKnobImage {juce::ImageCache::getFromMemory(BinaryData::whiteKnob2_png, BinaryData::whiteKnob2_pngSize)};
-    const juce::Image la2aModeImageUP {juce::ImageCache::getFromMemory(BinaryData::switchUP_png, BinaryData::switchUP_pngSize)};
-    const juce::Image la2aModeImageDOWN {juce::ImageCache::getFromMemory(BinaryData::switchDOWN_png, BinaryData::switchDOWN_pngSize)};
 
 //   KNOBS
     RotaryImageKnob la2aGainDial {*audioProcessor.apvts.getParameter(ParamNames::getOPT2AGainNames(channel).id), la2aKnobImage, la2aKnobRotorImage};
@@ -36,15 +35,17 @@ private:
 //    KNOB SCALES
     const juce::StringArray scaleLabels {"0", "20", "40", "60", "80", "100"};
 
-//   COMP / LIMIT SWITCH
-    juce::ImageButton la2aModeButton;
-    juce::AudioProcessorValueTreeState::ButtonAttachment la2aModeButtonAttachment {audioProcessor.apvts, ParamNames::getOPT2AModeNames(channel).id, la2aModeButton};
+//   SWITCHES
+    AAMetalToggleSwitch la2aModeSwitch {*audioProcessor.apvts.getParameter(ParamNames::getOPT2AModeNames(channel).id), "LIMIT", "COMP"};
+    AAMetalToggleSwitch la2aBypassSwitch {*audioProcessor.apvts.getParameter(ParamNames::getOPT2ABypassNames(channel).id), "OFF", "ON"};
+
+//   STEREO LINK
+    juce::DrawableButton linkIconButton {"Stereo Link Button", juce::DrawableButton::ImageFitted};
+    juce::AudioProcessorValueTreeState::ButtonAttachment linkIconButtonAttachment {audioProcessor.apvts, ParamNames::getStereoLinkNames().id, linkIconButton};
 
 //    LABELS
     AAUITools::PrintedText la2aGainLabel {"GAIN", juce::Colours::black, juce::Justification::centredTop};
     AAUITools::PrintedText la2aPeakReductionLabel {"PEAK REDUCTION", juce::Colours::black, juce::Justification::centredTop};
-    AAUITools::PrintedText la2aCompModeLabel {"COMP", juce::Colours::black};
-    AAUITools::PrintedText la2aLimitModeLabel {"LIMIT", juce::Colours::black};
     AAUITools::PrintedText la2aMixLabel {"MIX", juce::Colours::black, juce::Justification::centredTop};
 
 //    GAIN REDUCTION

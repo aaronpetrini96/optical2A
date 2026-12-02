@@ -2,7 +2,7 @@
 
 PanelLA2A::PanelLA2A(AudioPluginAudioProcessor& processor, size_t channelIndex) : audioProcessor(processor), channel(channelIndex)
 {
-    for (auto* label : {&la2aGainLabel, &la2aPeakReductionLabel, &la2aCompModeLabel, &la2aLimitModeLabel, &la2aMixLabel, &gainReductionLabel})
+    for (auto* label : {&la2aGainLabel, &la2aPeakReductionLabel, &la2aMixLabel, &gainReductionLabel})
         addAndMakeVisible(*label);
 
     addAndMakeVisible(grMeterLA2A);
@@ -18,13 +18,17 @@ PanelLA2A::PanelLA2A(AudioPluginAudioProcessor& processor, size_t channelIndex) 
     la2aMixKnob.setMouseDragSensitivity(200);
     addAndMakeVisible(la2aMixKnob);
 
-    la2aModeButton.setImages(false, true, true,
-                             la2aModeImageDOWN, 1.f, juce::Colours::transparentBlack,
-                             la2aModeImageDOWN, 1.f, juce::Colours::transparentBlack,
-                             la2aModeImageUP, 1.f, juce::Colours::transparentBlack);
-    la2aModeButton.setClickingTogglesState(true);
-    addAndMakeVisible(la2aModeButton);
+    addAndMakeVisible(la2aModeSwitch);
+    addAndMakeVisible(la2aBypassSwitch);
 
+    const auto linkOffIcon = juce::Drawable::createFromImageData(BinaryData::linkOFF_svg, BinaryData::linkOFF_svgSize);
+    const auto linkOnIcon = juce::Drawable::createFromImageData(BinaryData::linkON_svg, BinaryData::linkON_svgSize);
+    linkIconButton.setImages(linkOffIcon.get(), nullptr, nullptr, nullptr, linkOnIcon.get());
+    linkIconButton.setEdgeIndent(0);
+    linkIconButton.setColour(juce::DrawableButton::backgroundColourId, juce::Colours::transparentBlack);
+    linkIconButton.setColour(juce::DrawableButton::backgroundOnColourId, juce::Colours::transparentBlack);
+    linkIconButton.setClickingTogglesState(true);
+    addAndMakeVisible(linkIconButton);
 }
 
 void PanelLA2A::paint(juce::Graphics& g)
@@ -71,19 +75,25 @@ void PanelLA2A::resized()
     la2aGainLabel.setBounds(bigKnobLabelBounds.withCentre({gainDialBounds.getCentreX(), bigKnobLabelCY}).toNearestInt());
     la2aPeakReductionLabel.setBounds(bigKnobLabelBounds.withCentre({reductionDialBounds.getCentreX(), bigKnobLabelCY}).toNearestInt());
 
-    for (auto* label : {&la2aMixLabel, &la2aCompModeLabel, &la2aLimitModeLabel})
-        label->setFont(VCFonts::barlowCondensedMedium(bigKnobLabelBounds.getHeight() * 0.4f));
-
-    const auto deltaY = bounds.getHeight() * 0.15f;
     const auto mixKnobSize = knobSize * 0.4f;
-    const auto mixKnobBounds = boundsF.withSizeKeepingCentre(mixKnobSize, mixKnobSize).translated(0.f, -deltaY);
+    const auto mixKnobBounds = juce::Rectangle<float>(mixKnobSize, mixKnobSize).withCentre({boundsF.getCentreX(), boundsF.getY() + boundsFHeight * 0.78f});
     la2aMixKnob.setBounds(mixKnobBounds.toNearestInt());
-    la2aMixLabel.setBounds(mixKnobBounds.withHeight(bigKnobLabelBounds.getHeight()).withY(mixKnobBounds.getBottom() - bigKnobLabelBounds.getHeight() * 0.1f).toNearestInt());
+    const auto mixLabelBounds = mixKnobBounds.withHeight(bigKnobLabelBounds.getHeight()).withY(mixKnobBounds.getBottom() - bigKnobLabelBounds.getHeight() * 0.1f);
+    la2aMixLabel.setFont(VCFonts::barlowCondensedSemiBold(mixLabelBounds.getHeight() * 0.4f));
+    la2aMixLabel.setBounds(mixLabelBounds.toNearestInt());
 
-    const auto modeSwitchSize = boundsFHeight * 0.3f;
-    const auto modeLabelsGap = modeSwitchSize * 0.4f;
-    const auto modeSwitchBounds = boundsF.withSizeKeepingCentre(modeSwitchSize, modeSwitchSize).withY(boundsFHeight * 0.75f);
-    la2aModeButton.setBounds(modeSwitchBounds.toNearestInt());
-    la2aCompModeLabel.setBounds(bigKnobLabelBounds.withCentre(modeSwitchBounds.getCentre()).translated(0.f,modeLabelsGap).toNearestInt());
-    la2aLimitModeLabel.setBounds(bigKnobLabelBounds.withCentre(modeSwitchBounds.getCentre()).translated(0.f,-modeLabelsGap).toNearestInt());
+    const auto switchSize = boundsFHeight * 0.33f;
+    const auto switchSquare = juce::Rectangle<float>(switchSize, switchSize);
+    const auto rackEarWidth = boundsFWidth * 0.036f;
+    const auto sideControlsCX = (rackEarWidth + gainDialBounds.getX()) * 0.5f;
+    const auto modeSwitchBounds = switchSquare.withCentre({sideControlsCX, boundsF.getCentreY()});
+    la2aModeSwitch.setBounds(modeSwitchBounds.toNearestInt());
+
+    const auto bypassSwitchBounds = switchSquare.withCentre({boundsFWidth - sideControlsCX, boundsF.getCentreY()});
+    la2aBypassSwitch.setBounds(bypassSwitchBounds.toNearestInt());
+
+    const auto linkIconSize = boundsFHeight * 0.1f;
+    const auto linkIconCX = (grMeterBounds.getRight() + boundsFWidth - rackEarWidth) * 0.5f;
+    const auto linkIconBounds = juce::Rectangle<float>(linkIconSize, linkIconSize).withCentre({linkIconCX, grMeterBounds.getCentreY()});
+    linkIconButton.setBounds(linkIconBounds.toNearestInt());
 }

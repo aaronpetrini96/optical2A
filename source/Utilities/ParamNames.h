@@ -14,6 +14,7 @@ namespace ParamNames
     inline ParamName    getOPT2APeakReductionNames(const size_t channel) { return {"OPT2APeakReduction" + getChannelSuffix(channel), "OPT-2A Peak Reduction " + getChannelSuffix(channel)}; }
     inline ParamName    getOPT2AModeNames(const size_t channel) { return {"OPT2AMode" + getChannelSuffix(channel), "OPT-2A Mode " + getChannelSuffix(channel)}; }
     inline ParamName    getOPT2AMixNames(const size_t channel) { return {"OPT2AMix" + getChannelSuffix(channel), "OPT-2A Mix " + getChannelSuffix(channel)}; }
+    inline ParamName    getOPT2ABypassNames(const size_t channel) { return {"OPT2ABypass" + getChannelSuffix(channel), "OPT-2A Bypass " + getChannelSuffix(channel)}; }
     inline ParamName    getStereoLinkNames() {return {"StereoLink", "Stereo Link"}; }
     inline ParamName    getBypassNames() { return {"Bypass", "Bypass"}; }
 }
