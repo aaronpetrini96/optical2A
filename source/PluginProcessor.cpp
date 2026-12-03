@@ -98,6 +98,8 @@ void AudioPluginAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, j
 
     for (size_t ch = 0; ch < static_cast<size_t>(buffer.getNumChannels()); ++ch)
     {
+        if (bypassParam->get() || channelParams[ch].bypassParam->get())
+            continue;
         const auto blockGainReductionDb = gainReductionEstimators[ch].getGainReductionDb();
         if (blockGainReductionDb > gainReductionDb[ch].load())
             gainReductionDb[ch].store(blockGainReductionDb);
@@ -189,9 +191,10 @@ void AudioPluginAudioProcessor::linkParameters()
         smootherBindings.emplace_back(params.mixParam, &params.mixParamSmoother);
         smootherBindings.emplace_back(params.bypassParam, &params.bypassParamSmoother);
 
-        for (auto* param : std::initializer_list<juce::RangedAudioParameter*> {params.gainParam, params.peakReductionParam, params.modeParam, params.mixParam, params.bypassParam})
+        for (auto* param : params.getAllParams())
             apvts.addParameterListener(param->paramID, this);
     }
+    apvts.addParameterListener(stereoLinkParam->paramID, this);
 }
 
 void AudioPluginAudioProcessor::updateSmootherFromParams(SmootherUpdateMode init)
@@ -224,6 +227,16 @@ void AudioPluginAudioProcessor::parameterChanged(const juce::String &parameterID
 {
     if (!stereoLinkParam->get())
         return;
+
+    if (parameterID == stereoLinkParam->paramID)
+    {
+        const auto topParams = channelParams[0].getAllParams();
+        const auto bottomParams = channelParams[1].getAllParams();
+        for (size_t index = 0; index < topParams.size(); ++index)
+            bottomParams[index]->setValueNotifyingHost(topParams[index]->getValue());
+        return;
+    }
+
     const size_t linkedChannel = parameterID.endsWith(ParamNames::getChannelSuffix(0)) ? 1 : 0;
     auto* linkedParam = apvts.getParameter(parameterID.dropLastCharacters(1) + ParamNames::getChannelSuffix(linkedChannel));
 

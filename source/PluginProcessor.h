@@ -70,6 +70,11 @@ private:
         peakReductionParamSmoother,
         mixParamSmoother,
         bypassParamSmoother;
+
+        std::array<juce::RangedAudioParameter*, 5> getAllParams() const
+        {
+            return {gainParam, peakReductionParam, modeParam, mixParam, bypassParam};
+        }
     };
 
     std::array<ChannelParams, numChannels> channelParams;
