@@ -25,6 +25,13 @@ namespace AAFonts
         return AAUITools::makeFont(typeface, fontHeight);
     }
 
+    inline juce::Font barlowCondensedBold(const float fontHeight)
+    {
+        static const juce::Typeface::Ptr typeface = juce::Typeface::createSystemTypefaceFor(
+            BinaryData::BarlowCondensedBold_ttf, BinaryData::BarlowCondensedBold_ttfSize);
+        return AAUITools::makeFont(typeface, fontHeight);
+    }
+
     inline juce::Font permanentMarker(const float fontHeight)
     {
         static const juce::Typeface::Ptr typeface = juce::Typeface::createSystemTypefaceFor(
