@@ -11,9 +11,11 @@ class PanelLA2A : public juce::Component
 {
 public:
     PanelLA2A(AudioPluginAudioProcessor& processor, size_t channelIndex);
+    ~PanelLA2A() override;
 
     void paint(juce::Graphics& g) override;
     void resized() override;
+    void mouseUp(const juce::MouseEvent& event) override;
 
 private:
     float knobSize {0.f};
@@ -36,12 +38,9 @@ private:
     const juce::StringArray scaleLabels {"0", "20", "40", "60", "80", "100"};
 
 //   SWITCHES
-    AAMetalToggleSwitch la2aModeSwitch {*audioProcessor.apvts.getParameter(ParamNames::getOPT2AModeNames(channel).id), "LIMIT", "COMP"};
+    AAMetalToggleSwitch la2aModeSwitch {*audioProcessor.apvts.getParameter(ParamNames::getOPT2AModeNames(channel).id), "LIMIT", "COMPRESSION"};
     AAMetalToggleSwitch la2aBypassSwitch {*audioProcessor.apvts.getParameter(ParamNames::getOPT2ABypassNames(channel).id), "OFF", "ON"};
-
-//   STEREO LINK
-    juce::DrawableButton linkIconButton {"Stereo Link Button", juce::DrawableButton::ImageFitted};
-    juce::AudioProcessorValueTreeState::ButtonAttachment linkIconButtonAttachment {audioProcessor.apvts, ParamNames::getStereoLinkNames().id, linkIconButton};
+    AAMetalToggleSwitch la2aLinkSwitch {*audioProcessor.apvts.getParameter(ParamNames::getStereoLinkNames().id), "LINKED", "DUAL-MONO"};
 
 //    LABELS
     AAUITools::PrintedText la2aGainLabel {"GAIN", juce::Colours::black, juce::Justification::centredTop};
