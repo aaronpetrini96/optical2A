@@ -16,7 +16,7 @@ public:
                                switchImageDOWN, 1.f, juce::Colours::transparentBlack,
                                switchImageDOWN, 1.f, juce::Colours::transparentBlack,
                                switchImageUP, 1.f, juce::Colours::transparentBlack);
-        switchButton.setClickingTogglesState(true);
+        switchButton.setInterceptsMouseClicks(false, false);
 
         for (auto* label : {&topLabel, &bottomLabel})
             addAndMakeVisible(*label);
@@ -36,6 +36,13 @@ public:
             label->setFont(AAFonts::barlowCondensedSemiBold(labelHeight * 0.95f));
         topLabel.setBounds(boundsF.withHeight(labelHeight).toNearestInt());
         bottomLabel.setBounds(boundsF.withHeight(labelHeight).withBottomY(boundsFHeight).toNearestInt());
+    }
+
+    void mouseDrag(const juce::MouseEvent &event) override
+    {
+        const auto dragDistanceY = static_cast<float>(event.getDistanceFromDragStartY());
+        if (std::abs(dragDistanceY) > static_cast<float>(getHeight()) * 0.2f)
+            switchButton.setToggleState(dragDistanceY < 0.f, juce::sendNotificationSync);
     }
 
 private:
