@@ -6,30 +6,28 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "../AALook.h"
 
-class AAMetalToggleSwitch : public juce::Component
+class AAMetalToggleSwitch : public juce::Button
 {
 public:
     AAMetalToggleSwitch(juce::RangedAudioParameter& parameter, const juce::String& topText = {}, const juce::String& bottomText = {})
-    : topLabel(topText, juce::Colours::black, juce::Justification::centredTop), bottomLabel(bottomText, juce::Colours::black, juce::Justification::centredBottom), attachment(parameter, switchButton)
+    : juce::Button({}), topLabel(topText, juce::Colours::black, juce::Justification::centredTop), bottomLabel(bottomText, juce::Colours::black, juce::Justification::centredBottom), attachment(parameter, *this)
     {
-        switchButton.setImages(false, true, true,
-                               switchImageDOWN, 1.f, juce::Colours::transparentBlack,
-                               switchImageDOWN, 1.f, juce::Colours::transparentBlack,
-                               switchImageUP, 1.f, juce::Colours::transparentBlack);
-        switchButton.setInterceptsMouseClicks(false, false);
-
         for (auto* label : {&topLabel, &bottomLabel})
             addAndMakeVisible(*label);
-        addAndMakeVisible(switchButton);
+    }
+
+    void paintButton(juce::Graphics& g, bool, bool) override
+    {
+        const auto boundsF = getLocalBounds().toFloat();
+        const auto switchSize = boundsF.getHeight() * 0.9f;
+        g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+        g.drawImage(getToggleState() ? switchImageUP : switchImageDOWN, boundsF.withSizeKeepingCentre(switchSize, switchSize), juce::RectanglePlacement::centred);
     }
 
     void resized() override
     {
         const auto boundsF = getLocalBounds().toFloat();
         const auto boundsFHeight = boundsF.getHeight();
-
-        const auto switchSize = boundsFHeight * 0.9f;
-        switchButton.setBounds(boundsF.withSizeKeepingCentre(switchSize, switchSize).toNearestInt());
 
         const auto labelHeight = boundsFHeight * 0.25f;
         for (auto* label : {&topLabel, &bottomLabel})
@@ -38,18 +36,20 @@ public:
         bottomLabel.setBounds(boundsF.withHeight(labelHeight).withBottomY(boundsFHeight).toNearestInt());
     }
 
-    void mouseDrag(const juce::MouseEvent &event) override
+    void mouseDown(const juce::MouseEvent&) override {}
+    void mouseUp(const juce::MouseEvent&) override {}
+
+    void mouseDrag(const juce::MouseEvent& event) override
     {
         const auto dragDistanceY = static_cast<float>(event.getDistanceFromDragStartY());
         if (std::abs(dragDistanceY) > static_cast<float>(getHeight()) * 0.2f)
-            switchButton.setToggleState(dragDistanceY < 0.f, juce::sendNotificationSync);
+            setToggleState(dragDistanceY < 0.f, juce::sendNotificationSync);
     }
 
 private:
     const juce::Image switchImageUP {juce::ImageCache::getFromMemory(BinaryData::switchUP_png, BinaryData::switchUP_pngSize)};
     const juce::Image switchImageDOWN {juce::ImageCache::getFromMemory(BinaryData::switchDOWN_png, BinaryData::switchDOWN_pngSize)};
 
-    juce::ImageButton switchButton;
     AAUITools::PrintedText topLabel, bottomLabel;
     juce::ButtonParameterAttachment attachment;
 
