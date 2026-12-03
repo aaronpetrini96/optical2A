@@ -16,6 +16,7 @@ public:
     void paint(juce::Graphics& g) override;
     void resized() override;
     void mouseUp(const juce::MouseEvent& event) override;
+    void paintOverChildren(juce::Graphics& g) override;
 
 private:
     float knobSize {0.f};

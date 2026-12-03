@@ -28,6 +28,7 @@ PanelLA2A::PanelLA2A(AudioPluginAudioProcessor& processor, size_t channelIndex) 
 
     addAndMakeVisible(la2aModeSwitch);
     addAndMakeVisible(la2aBypassSwitch);
+    la2aBypassSwitch.onClick = [this] { repaint(); };
     addAndMakeVisible(la2aLinkSwitch);
     juce::Desktop::getInstance().addGlobalMouseListener(this);
 }
@@ -109,6 +110,14 @@ void PanelLA2A::resized()
         channelLabels[ear].setBounds(channelLabelBounds.toNearestInt());
         channelLabels[ear].setTransform(juce::AffineTransform::rotation(-juce::MathConstants<float>::halfPi, channelLabelBounds.getCentreX(), channelLabelBounds.getCentreY()));
     }
+}
+
+void PanelLA2A::paintOverChildren(juce::Graphics& g)
+{
+    if (! la2aBypassSwitch.getToggleState())
+        return;
+
+    g.fillAll(juce::Colours::black.withAlpha(0.5f));
 }
 
 void PanelLA2A::mouseUp(const juce::MouseEvent&)
