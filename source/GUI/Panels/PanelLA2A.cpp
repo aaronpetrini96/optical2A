@@ -50,12 +50,12 @@ void PanelLA2A::paint(juce::Graphics& g)
 void PanelLA2A::resized()
 {
     const auto bounds = getLocalBounds().toFloat();
-    const auto grMeterWidth = bounds.getWidth() * 0.625f;
+    const auto grMeterWidth = bounds.getWidth() * 0.6f;
     const auto grMeterHeight = bounds.getHeight() * 0.125f;
     const auto grMeterBounds = bounds.withSizeKeepingCentre(grMeterWidth, grMeterHeight).withY(bounds.getHeight() * 0.01f);
     grMeterLA2A.setBounds(grMeterBounds.toNearestInt());
     gainReductionLabel.setFont(AAFonts::barlowCondensedSemiBold(grMeterHeight * 0.65f));
-    gainReductionLabel.setBounds(grMeterBounds.withY(grMeterBounds.getBottom() + grMeterHeight * 0.25f).toNearestInt());
+    gainReductionLabel.setBounds(grMeterBounds.withY(grMeterBounds.getBottom() + grMeterHeight * 0.1f).toNearestInt());
 
     const auto boundsF = bounds.withTrimmedTop(grMeterHeight * 0.85f);
     const auto boundsFHeight = boundsF.getHeight();
