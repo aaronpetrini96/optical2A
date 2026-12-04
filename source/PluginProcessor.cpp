@@ -232,24 +232,27 @@ void AudioPluginAudioProcessor::parameterChanged(const juce::String &parameterID
     if (!stereoLinkParam->get() || isRestoringState)
         return;
 
+    const auto topParams = channelParams[0].getAllParams();
+    const auto bottomParams = channelParams[1].getAllParams();
+
     if (parameterID == stereoLinkParam->paramID)
     {
-        const auto topParams = channelParams[0].getAllParams();
-        const auto bottomParams = channelParams[1].getAllParams();
         for (size_t index = 0; index < topParams.size(); ++index)
             bottomParams[index]->setValueNotifyingHost(topParams[index]->getValue());
         return;
     }
 
-    const size_t linkedChannel = parameterID.endsWith(ParamNames::getChannelSuffix(0)) ? 1 : 0;
-    auto* linkedParam = apvts.getParameter(parameterID.dropLastCharacters(1) + ParamNames::getChannelSuffix(linkedChannel));
-
-    const auto currentNormalisedValue = linkedParam->getValue();
-    const auto newNormalisedValue = linkedParam->convertTo0to1(newValue);
-    if (juce::approximatelyEqual(currentNormalisedValue, newNormalisedValue))
+    for (size_t index = 0; index < topParams.size(); ++index)
+    {
+        const auto isTopParam = parameterID == topParams[index]->paramID;
+        if (!isTopParam && parameterID != bottomParams[index]->paramID)
+            continue;
+        auto* linkedParam = isTopParam ? bottomParams[index] : topParams[index];
+        const auto newNormalizedValue = linkedParam->convertTo0to1(newValue);
+        if (!juce::approximatelyEqual(linkedParam->getValue(), newNormalizedValue))
+            linkedParam->setValueNotifyingHost(newNormalizedValue);
         return;
-
-    linkedParam->setValueNotifyingHost(newNormalisedValue);
+    }
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
