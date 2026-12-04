@@ -85,14 +85,14 @@ void PanelLA2A::resized()
     const auto sideControlsCX = boundsFWidth * 0.127f;
     const auto switchSquare = juce::Rectangle<float>(switchSize, switchSize).withCentre({sideControlsCX, boundsF.getCentreY()});
     const auto switchCentreOffsetY = (boundsFHeight + switchSize) / 6.f;
-    const auto linkSwitchBounds = switchSquare.translated(0.f, -switchCentreOffsetY);
-    la2aLinkSwitch.setBounds(linkSwitchBounds.toNearestInt());
+    const auto bypassSwitchBounds = switchSquare.translated(0.f, -switchCentreOffsetY);
+    la2aBypassSwitch.setBounds(bypassSwitchBounds.toNearestInt());
     const auto modeSwitchBounds = switchSquare.translated(0.f, switchCentreOffsetY);
     la2aModeSwitch.setBounds(modeSwitchBounds.toNearestInt());
 
     const auto rightControlsCX = boundsFWidth - sideControlsCX;
-    const auto bypassSwitchBounds = switchSquare.withCentre({rightControlsCX, boundsF.getCentreY() - switchCentreOffsetY});
-    la2aBypassSwitch.setBounds(bypassSwitchBounds.toNearestInt());
+    const auto linkSwitchBounds = switchSquare.withCentre({rightControlsCX, boundsF.getCentreY() - switchCentreOffsetY});
+    la2aLinkSwitch.setBounds(linkSwitchBounds.toNearestInt());
 
     const auto mixKnobSize = knobSize * 0.33f;
     const auto mixKnobBounds = juce::Rectangle<float>(mixKnobSize, mixKnobSize).withCentre({rightControlsCX, boundsF.getCentreY() + switchCentreOffsetY});
