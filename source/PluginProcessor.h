@@ -68,6 +68,7 @@ private:
         juce::SmoothedValue<float>
         gainParamSmoother,
         peakReductionParamSmoother,
+        modeParamSmoother,
         mixParamSmoother,
         bypassParamSmoother;
 

@@ -192,6 +192,7 @@ void AudioPluginAudioProcessor::linkParameters()
 
         smootherBindings.emplace_back(params.gainParam, &params.gainParamSmoother);
         smootherBindings.emplace_back(params.peakReductionParam, &params.peakReductionParamSmoother);
+        smootherBindings.emplace_back(params.modeParam, &params.modeParamSmoother);
         smootherBindings.emplace_back(params.mixParam, &params.mixParamSmoother);
         smootherBindings.emplace_back(params.bypassParam, &params.bypassParamSmoother);
 
@@ -217,7 +218,7 @@ float AudioPluginAudioProcessor::processCompressorSample(const size_t channel, c
 {
     auto& params = channelParams[channel];
     const auto peakReduction = params.peakReductionParamSmoother.getNextValue() * 0.01f;
-    const auto limit = params.modeParam->get() ? 1.f : 0.f;
+    const auto limit = params.modeParamSmoother.getNextValue();
     const auto gain = juce::Decibels::decibelsToGain(params.gainParamSmoother.getNextValue());
 
     alignas(RTNEURAL_DEFAULT_ALIGNMENT) float frame[3] {dry * calibrationGain, peakReduction, limit};
