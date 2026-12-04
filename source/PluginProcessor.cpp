@@ -117,7 +117,7 @@ const juce::String AudioPluginAudioProcessor::getName() const { return JucePlugi
 bool AudioPluginAudioProcessor::acceptsMidi() const { return false; }
 bool AudioPluginAudioProcessor::producesMidi() const { return false; }
 bool AudioPluginAudioProcessor::isMidiEffect() const { return false; }
-double AudioPluginAudioProcessor::getTailLengthSeconds() const { return 0.0; }
+double AudioPluginAudioProcessor::getTailLengthSeconds() const { return 5.0; }
 
 int AudioPluginAudioProcessor::getNumPrograms() { return 1; }
 int AudioPluginAudioProcessor::getCurrentProgram() { return 0; }
