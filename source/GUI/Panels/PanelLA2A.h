@@ -44,16 +44,16 @@ private:
     AAMetalToggleSwitch la2aLinkSwitch {*audioProcessor.apvts.getParameter(ParamNames::getStereoLinkNames().id), "LINKED", "DUAL-MONO"};
 
 //    LABELS
-    AAUITools::PrintedText la2aGainLabel {"GAIN", juce::Colours::black, juce::Justification::centredTop};
-    AAUITools::PrintedText la2aPeakReductionLabel {"PEAK REDUCTION", juce::Colours::black, juce::Justification::centredTop};
-    AAUITools::PrintedText la2aMixLabel {"MIX", juce::Colours::black, juce::Justification::centredTop};
+    AAUITools::PrintedText la2aGainLabel {"GAIN"};
+    AAUITools::PrintedText la2aPeakReductionLabel {"PEAK REDUCTION"};
+    AAUITools::PrintedText la2aMixLabel {"MIX"};
 
 //    GAIN REDUCTION
     GRDistressorMeter grMeterLA2A {audioProcessor.gainReductionDb[channel], juce::Colours::black};
-    AAUITools::PrintedText gainReductionLabel {"GAIN REDUCTION", juce::Colours::black, juce::Justification::centredTop};
+    AAUITools::PrintedText gainReductionLabel {"GAIN REDUCTION"};
 
     const juce::String channelName {channel == 0 ? "LEFT CHANNEL" : "RIGHT CHANNEL"};
-    std::array<AAUITools::PrintedText, 2> channelLabels {AAUITools::PrintedText {channelName}, AAUITools::PrintedText {channelName}};
+    std::array<AAUITools::PrintedText, 2> channelLabels {AAUITools::PrintedText {channelName, juce::Colours::whitesmoke, juce::Justification::centred}, AAUITools::PrintedText {channelName, juce::Colours::whitesmoke, juce::Justification::centred}};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PanelLA2A)
 };
