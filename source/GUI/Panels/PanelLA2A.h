@@ -11,11 +11,9 @@ class PanelLA2A : public juce::Component
 {
 public:
     PanelLA2A(AudioPluginAudioProcessor& processor, size_t channelIndex);
-    ~PanelLA2A() override;
 
     void paint(juce::Graphics& g) override;
     void resized() override;
-    void mouseUp(const juce::MouseEvent& event) override;
     void paintOverChildren(juce::Graphics& g) override;
 
 private:

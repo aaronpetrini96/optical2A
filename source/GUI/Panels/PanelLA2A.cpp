@@ -24,18 +24,13 @@ PanelLA2A::PanelLA2A(AudioPluginAudioProcessor& processor, size_t channelIndex) 
             la2aMixLabel.setText(juce::String(juce::roundToInt(la2aMixKnob.getValue() * 100.0)) + "%");
     };
     la2aMixKnob.onDragStart = [this] { la2aMixKnob.onValueChange(); };
+    la2aMixKnob.onDragEnd = [this] { la2aMixLabel.setText("MIX"); };
     addAndMakeVisible(la2aMixKnob);
 
     addAndMakeVisible(la2aModeSwitch);
     addAndMakeVisible(la2aBypassSwitch);
     la2aBypassSwitch.onClick = [this] { repaint(); };
     addAndMakeVisible(la2aLinkSwitch);
-    juce::Desktop::getInstance().addGlobalMouseListener(this);
-}
-
-PanelLA2A::~PanelLA2A()
-{
-    juce::Desktop::getInstance().removeGlobalMouseListener(this);
 }
 
 void PanelLA2A::paint(juce::Graphics& g)
@@ -119,9 +114,4 @@ void PanelLA2A::paintOverChildren(juce::Graphics& g)
         return;
 
     g.fillAll(juce::Colours::black.withAlpha(0.5f));
-}
-
-void PanelLA2A::mouseUp(const juce::MouseEvent&)
-{
-    la2aMixLabel.setText("MIX");
 }
