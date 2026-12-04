@@ -41,6 +41,7 @@ PanelLA2A::~PanelLA2A()
 void PanelLA2A::paint(juce::Graphics& g)
 {
     const auto boundsF = getLocalBounds().toFloat();
+    g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
     g.drawImage(clearBackground, boundsF, juce::RectanglePlacement::fillDestination);
 
     const auto scaleFont = AAFonts::barlowCondensedSemiBold(knobSize * 0.12f);

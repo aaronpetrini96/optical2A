@@ -79,6 +79,7 @@ private:
 
     std::array<ChannelParams, numChannels> channelParams;
     juce::AudioParameterBool* stereoLinkParam {nullptr};
+    std::atomic<bool> isRestoringState {false};
     juce::AudioParameterBool* bypassParam {nullptr};
     juce::SmoothedValue<float> bypassParamSmoother;
     std::array<GainReductionEstimator, numChannels> gainReductionEstimators;

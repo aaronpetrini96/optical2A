@@ -10,7 +10,12 @@ AudioPluginAudioProcessorEditor::AudioPluginAudioProcessorEditor(AudioPluginAudi
         panelLA2ARight.setEnabled(false);
         panelLA2ARight.setAlpha(0.4f);
     }
-    setSize(guiWidth, guiHeight);
+
+    const auto savedWidth = static_cast<int>(audioProcessor.apvts.state.getProperty(editorWidthID, guiWidth));
+    setResizable(true, true);
+    setResizeLimits(guiWidth * 3/4, guiHeight * 3/4, guiWidth * 6/4, guiHeight * 6/4);
+    getConstrainer()->setFixedAspectRatio(static_cast<double>(guiWidth) / static_cast<double>(guiHeight));
+    setSize(savedWidth, savedWidth * guiHeight / guiWidth);
 }
 
 void AudioPluginAudioProcessorEditor::paint(juce::Graphics& g)
@@ -24,4 +29,5 @@ void AudioPluginAudioProcessorEditor::resized()
     const auto panelHeight = boundsF.getHeight() * 0.5f;
     panelLA2ALeft.setBounds(boundsF.withHeight(panelHeight).toNearestInt());
     panelLA2ARight.setBounds(boundsF.withY(panelHeight).withHeight(panelHeight).toNearestInt());
+    audioProcessor.apvts.state.setProperty(editorWidthID, getWidth(), nullptr);
 }

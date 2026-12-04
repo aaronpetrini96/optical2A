@@ -135,7 +135,11 @@ void AudioPluginAudioProcessor::setStateInformation(const void* data, int sizeIn
 {
     if (auto xml = getXmlFromBinary(data, sizeInBytes))
         if (xml->hasTagName(apvts.state.getType()))
+        {
+            isRestoringState = true;
             apvts.replaceState(juce::ValueTree::fromXml(*xml));
+            isRestoringState = false;
+        }
 }
 
 juce::AudioProcessorParameter* AudioPluginAudioProcessor::getBypassParameter() const
@@ -225,7 +229,7 @@ float AudioPluginAudioProcessor::processCompressorSample(const size_t channel, c
 
 void AudioPluginAudioProcessor::parameterChanged(const juce::String &parameterID, const float newValue)
 {
-    if (!stereoLinkParam->get())
+    if (!stereoLinkParam->get() || isRestoringState)
         return;
 
     if (parameterID == stereoLinkParam->paramID)
