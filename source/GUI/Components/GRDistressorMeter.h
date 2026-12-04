@@ -8,6 +8,7 @@ public:
     explicit GRDistressorMeter (std::atomic<float>& source, juce::Colour labelTextColour) : gainReductionSource (source), labelColour (labelTextColour)
     {
         smoothingCoefficient = 1.f - std::exp (-1.f / (static_cast<float> (refreshRateHz) * smoothingTimeSeconds));
+        gainReductionSource.store (0.f);
         startTimerHz (refreshRateHz);
     }
 
