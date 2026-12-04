@@ -36,6 +36,18 @@
       }
     },
     {
+      "name": "mac_light_release",
+      "displayName": "Mac LightRelease (arm64, no LTO)",
+      "inherits": "mac_ninja_multi",
+      "binaryDir": "${sourceDir}/build-ninja-mac-light",
+      "cacheVariables": {
+        "CMAKE_OSX_ARCHITECTURES": "arm64",
+        "CMAKE_CONFIGURATION_TYPES": "LightRelease",
+        "CMAKE_C_FLAGS_LIGHTRELEASE": "-O3 -DNDEBUG -g",
+        "CMAKE_CXX_FLAGS_LIGHTRELEASE": "-O3 -DNDEBUG -g"
+      }
+    },
+    {
       "name": "win_ninja_multi",
       "displayName": "Ninja Multi-Config",
       "binaryDir": "${sourceDir}/build-ninja-win",
@@ -75,6 +87,12 @@
       "displayName": "Ninja Multi-Config (Release)",
       "configurePreset": "mac_ninja_multi",
       "configuration": "Release"
+    },
+    {
+      "name": "mac_light_release",
+      "displayName": "Mac LightRelease (arm64, no LTO)",
+      "configurePreset": "mac_light_release",
+      "configuration": "LightRelease"
     },
     {
       "name": "win_ninja_multi_debug",
