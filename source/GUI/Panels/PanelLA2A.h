@@ -39,9 +39,9 @@ private:
     const juce::StringArray scaleLabels {"0", "20", "40", "60", "80", "100"};
 
 //   SWITCHES
-    AAMetalToggleSwitch la2aModeSwitch {"Mode", *audioProcessor.apvts.getParameter(ParamNames::getOPT2AModeNames(channel).id), "LIMIT", "COMPRESSION"};
+    AAMetalToggleSwitch la2aModeSwitch {"Mode", *audioProcessor.apvts.getParameter(ParamNames::getOPT2AModeNames(channel).id), "LIMIT", "COMP"};
     AAMetalToggleSwitch la2aBypassSwitch {"Bypass", *audioProcessor.apvts.getParameter(ParamNames::getOPT2ABypassNames(channel).id), "OFF", "ON"};
-    AAMetalToggleSwitch la2aLinkSwitch {"Link", *audioProcessor.apvts.getParameter(ParamNames::getStereoLinkNames().id), "LINKED UNITS", "UNLINKED"};
+    AAMetalToggleSwitch la2aLinkSwitch {"Link", *audioProcessor.apvts.getParameter(ParamNames::getStereoLinkNames().id), "LINK UNITS", "UNLINK"};
 
 //    LABELS
     AAUITools::PrintedText la2aGainLabel {"GAIN"};
