@@ -34,7 +34,7 @@ Windows uses the `win_ninja_multi` presets. JUCE and RTNeural are git submodules
 
 - Dataset: [SignalTrain LA-2A Dataset](https://doi.org/10.5281/zenodo.3824876) by Benjamin Colburn and Scott H. Hawley, licensed under CC BY 4.0. See [*SignalTrain: Profiling Audio Compressors with Deep Neural Networks*](https://arxiv.org/abs/1905.11928).
 - [JUCE](https://juce.com), [RTNeural](https://github.com/jatinchowdhury18/RTNeural), [auraloss](https://github.com/csteinmetz1/auraloss)
-- Fonts: Arimo and Barlow Condensed (SIL OFL), Permanent Marker (Apache 2.0); licences in `Resources/Fonts/`
+- Font: Barlow Condensed (SIL OFL); licence in `Resources/Fonts/`
 
 ## Trademark
 
