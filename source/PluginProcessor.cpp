@@ -238,7 +238,11 @@ void AudioPluginAudioProcessor::parameterChanged(const juce::String &parameterID
     if (parameterID == stereoLinkParam->paramID)
     {
         for (size_t index = 0; index < topParams.size(); ++index)
+        {
+            bottomParams[index]->beginChangeGesture();
             bottomParams[index]->setValueNotifyingHost(topParams[index]->getValue());
+            bottomParams[index]->endChangeGesture();
+        }
         return;
     }
 
@@ -250,7 +254,11 @@ void AudioPluginAudioProcessor::parameterChanged(const juce::String &parameterID
         auto* linkedParam = isTopParam ? bottomParams[index] : topParams[index];
         const auto newNormalizedValue = linkedParam->convertTo0to1(newValue);
         if (!juce::approximatelyEqual(linkedParam->getValue(), newNormalizedValue))
+        {
+            linkedParam->beginChangeGesture();
             linkedParam->setValueNotifyingHost(newNormalizedValue);
+            linkedParam->endChangeGesture();
+        }
         return;
     }
 }
