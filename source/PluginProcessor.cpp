@@ -143,6 +143,9 @@ void AudioPluginAudioProcessor::setStateInformation(const void* data, int sizeIn
         {
             isRestoringState = true;
             apvts.replaceState(juce::ValueTree::fromXml(*xml));
+            for (auto* param : getParameters())
+                if (auto* rangedParam = dynamic_cast<juce::RangedAudioParameter*>(param))
+                    rangedParam->setValueNotifyingHost(rangedParam->convertTo0to1(apvts.getRawParameterValue(rangedParam->paramID)->load()));
             isRestoringState = false;
         }
 }
@@ -241,17 +244,6 @@ void AudioPluginAudioProcessor::parameterChanged(const juce::String &parameterID
     const auto topParams = channelParams[0].getAllParams();
     const auto bottomParams = channelParams[1].getAllParams();
 
-    if (parameterID == stereoLinkParam->paramID)
-    {
-        for (size_t index = 0; index < topParams.size(); ++index)
-        {
-            bottomParams[index]->beginChangeGesture();
-            bottomParams[index]->setValueNotifyingHost(topParams[index]->getValue());
-            bottomParams[index]->endChangeGesture();
-        }
-        return;
-    }
-
     for (size_t index = 0; index < topParams.size(); ++index)
     {
         const auto isTopParam = parameterID == topParams[index]->paramID;
@@ -259,12 +251,9 @@ void AudioPluginAudioProcessor::parameterChanged(const juce::String &parameterID
             continue;
         auto* linkedParam = isTopParam ? bottomParams[index] : topParams[index];
         const auto newNormalizedValue = linkedParam->convertTo0to1(newValue);
-        if (!juce::approximatelyEqual(linkedParam->getValue(), newNormalizedValue))
-        {
-            linkedParam->beginChangeGesture();
-            linkedParam->setValueNotifyingHost(newNormalizedValue);
-            linkedParam->endChangeGesture();
-        }
+        linkedParam->beginChangeGesture();
+        linkedParam->setValueNotifyingHost(newNormalizedValue);
+        linkedParam->endChangeGesture();
         return;
     }
 }
