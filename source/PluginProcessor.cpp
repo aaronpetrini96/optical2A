@@ -41,6 +41,8 @@ void AudioPluginAudioProcessor::prepareToPlay(double sampleRate, int samplesPerB
 
     for (const auto& binding : smootherBindings)
         binding.second->reset(sampleRate, smoothingTime);
+    for (auto& params : channelParams)
+        params.peakReductionParamSmoother.reset(sampleRate, peakReductionSmoothingTime);
 
     updateSmootherFromParams(SmootherUpdateMode::initialize);
 
@@ -76,6 +78,9 @@ void AudioPluginAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, j
     juce::ScopedNoDenormals noDenormals;
 
     updateSmootherFromParams(SmootherUpdateMode::liveInRealTime);
+
+    if (buffer.getMagnitude(0, buffer.getNumSamples()) < 1e-5f)
+        return;
 
     auto* const* channels = buffer.getArrayOfWritePointers();
 
