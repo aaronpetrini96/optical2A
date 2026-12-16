@@ -205,9 +205,9 @@ void AudioPluginAudioProcessor::linkParameters()
         smootherBindings.emplace_back(params.bypassParam, &params.bypassParamSmoother);
 
         for (auto* param : params.getAllParams())
-            apvts.addParameterListener(param->paramID, this);
+            param->addListener(this);
     }
-    apvts.addParameterListener(stereoLinkParam->paramID, this);
+    stereoLinkParam->addListener(this);
 }
 
 void AudioPluginAudioProcessor::updateSmootherFromParams(SmootherUpdateMode init)
@@ -236,26 +236,53 @@ float AudioPluginAudioProcessor::processCompressorSample(const size_t channel, c
     return gain * modelOutput;
 }
 
-void AudioPluginAudioProcessor::parameterChanged(const juce::String &parameterID, const float newValue)
+void AudioPluginAudioProcessor::parameterValueChanged(int parameterIndex, float newValue)
 {
     if (!stereoLinkParam->get() || isRestoringState)
         return;
 
-    const auto topParams = channelParams[0].getAllParams();
-    const auto bottomParams = channelParams[1].getAllParams();
-
-    for (size_t index = 0; index < topParams.size(); ++index)
+    auto* changedParam = static_cast<juce::RangedAudioParameter*>(getParameters()[parameterIndex]);
+    if (changedParam == stereoLinkParam)
     {
-        const auto isTopParam = parameterID == topParams[index]->paramID;
-        if (!isTopParam && parameterID != bottomParams[index]->paramID)
-            continue;
-        auto* linkedParam = isTopParam ? bottomParams[index] : topParams[index];
-        const auto newNormalizedValue = linkedParam->convertTo0to1(newValue);
-        linkedParam->beginChangeGesture();
-        linkedParam->setValueNotifyingHost(newNormalizedValue);
-        linkedParam->endChangeGesture();
-        return;
+        const auto topParams = channelParams[0].getAllParams();
+        const auto bottomParams = channelParams[1].getAllParams();
+        for (size_t index = 0; index < topParams.size(); ++index)
+        {
+            paramBeingCopied = bottomParams[index];
+            bottomParams[index]->beginChangeGesture();
+            bottomParams[index]->setValueNotifyingHost(topParams[index]->getValue());
+            bottomParams[index]->endChangeGesture();
+            paramBeingCopied = nullptr;
+        }
     }
+    else if (changedParam != paramBeingCopied)
+    {
+        auto* linkedParam = getLinkedParam(changedParam->paramID);
+        paramBeingCopied = linkedParam;
+        linkedParam->setValueNotifyingHost(newValue);
+        paramBeingCopied = nullptr;
+    }
+}
+
+void AudioPluginAudioProcessor::parameterGestureChanged(int parameterIndex, bool gestureIsStarting)
+{
+    auto* changedParam = dynamic_cast<juce::RangedAudioParameter*>(getParameters()[parameterIndex]);
+    if (!stereoLinkParam->get() || changedParam == stereoLinkParam || changedParam == paramBeingCopied)
+        return;
+
+    auto* linkedParam = getLinkedParam(changedParam->paramID);
+    paramBeingCopied = linkedParam;
+    if (gestureIsStarting)
+        linkedParam->beginChangeGesture();
+    else
+        linkedParam->endChangeGesture();
+    paramBeingCopied = nullptr;
+}
+
+juce::RangedAudioParameter* AudioPluginAudioProcessor::getLinkedParam(const juce::String& parameterID) const
+{
+    const size_t partnerChannel = parameterID.getLastCharacter() == 'L' ? 1 : 0;
+    return apvts.getParameter(parameterID.dropLastCharacters(1) + ParamNames::getChannelSuffix(partnerChannel));
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()

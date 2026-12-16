@@ -11,7 +11,7 @@
 #include "DSP/GainReductionEstimator.h"
 
 class AudioPluginAudioProcessor : public juce::AudioProcessor,
-private juce::AudioProcessorValueTreeState::Listener
+private juce::AudioProcessorParameter::Listener
 {
 public:
     AudioPluginAudioProcessor();
@@ -82,6 +82,7 @@ private:
     std::array<ChannelParams, numChannels> channelParams;
     juce::AudioParameterBool* stereoLinkParam {nullptr};
     std::atomic<bool> isRestoringState {false};
+    std::atomic<juce::RangedAudioParameter*> paramBeingCopied {nullptr};
     juce::AudioParameterBool* bypassParam {nullptr};
     juce::SmoothedValue<float> bypassParamSmoother;
     std::array<GainReductionEstimator, numChannels> gainReductionEstimators;
@@ -108,7 +109,10 @@ private:
 
     void updateSmootherFromParams(SmootherUpdateMode init);
     float processCompressorSample(size_t channel, float dry);
-    void parameterChanged(const juce::String& parameterID, float newValue) override;
+
+    void parameterValueChanged(int parameterIndex, float newValue) override;
+    void parameterGestureChanged(int parameterIndex, bool gestureIsStarting) override;
+    juce::RangedAudioParameter* getLinkedParam(const juce::String& parameterID) const;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioPluginAudioProcessor)
 };
