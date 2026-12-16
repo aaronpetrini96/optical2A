@@ -18,7 +18,7 @@ public:
 
 private:
     float knobSize {0.f};
-    const int bigKnobMouseDragSensitivity{350};
+    const int bigKnobMouseDragSensitivity{400};
     AudioPluginAudioProcessor& audioProcessor;
     const size_t channel;
 
