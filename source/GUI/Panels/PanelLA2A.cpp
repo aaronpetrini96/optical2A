@@ -20,7 +20,7 @@ PanelLA2A::PanelLA2A(AudioPluginAudioProcessor& processor, size_t channelIndex) 
     la2aMixKnob.setMouseDragSensitivity(200);
     la2aMixKnob.onValueChange = [this]
     {
-        if (juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown())
+        if (la2aMixKnob.isMouseButtonDown())
             la2aMixLabel.setText(juce::String(juce::roundToInt(la2aMixKnob.getValue() * 100.0)) + "%");
     };
     la2aMixKnob.onDragStart = [this] { la2aMixKnob.onValueChange(); };
