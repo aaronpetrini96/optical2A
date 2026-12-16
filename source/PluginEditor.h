@@ -16,6 +16,8 @@ private:
 
     const int guiWidth {890};
     const int guiHeight {605};
+    const bool isMono {audioProcessor.getMainBusNumInputChannels() == 1};
+    const int editorHeight {isMono ? guiHeight / 2 : guiHeight};
     const juce::Identifier editorWidthID {"editorWidth"};
 
     PanelLA2A panelLA2ALeft {audioProcessor, 0};

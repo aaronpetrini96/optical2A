@@ -31,6 +31,7 @@ PanelLA2A::PanelLA2A(AudioPluginAudioProcessor& processor, size_t channelIndex) 
     addAndMakeVisible(la2aBypassSwitch);
     la2aBypassSwitch.onClick = [this] { repaint(); };
     addAndMakeVisible(la2aLinkSwitch);
+    la2aLinkSwitch.setVisible(audioProcessor.getMainBusNumInputChannels() == 2);
 }
 
 void PanelLA2A::paint(juce::Graphics& g)
