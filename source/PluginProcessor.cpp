@@ -47,7 +47,7 @@ void AudioPluginAudioProcessor::prepareToPlay(double sampleRate, int samplesPerB
     updateSmootherFromParams(SmootherUpdateMode::initialize);
 
     const auto warmUpSamples = static_cast<int>(sampleRate * 0.5);
-    for (int ch = 0; ch < static_cast<int>(models.size()); ++ch)
+    for (int ch = 0; ch < getTotalNumInputChannels(); ++ch)
     {
         const auto& params = channelParams[static_cast<size_t>(ch)];
         const auto peakReduction = params.peakReductionParam->get() * 0.01f;
