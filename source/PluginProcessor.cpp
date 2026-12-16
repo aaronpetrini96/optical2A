@@ -79,8 +79,7 @@ void AudioPluginAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, j
 
     updateSmootherFromParams(SmootherUpdateMode::liveInRealTime);
 
-    if (buffer.getMagnitude(0, buffer.getNumSamples()) < 1e-5f)
-        return;
+    const auto isSilent = buffer.getMagnitude(0, buffer.getNumSamples()) < 1e-5f;
 
     auto* const* channels = buffer.getArrayOfWritePointers();
 
@@ -100,6 +99,9 @@ void AudioPluginAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, j
             channels[ch][n] = dry * (1.f - mix) + wet * mix;
         }
     }
+
+    if (isSilent)
+        buffer.clear();
 
     for (size_t ch = 0; ch < static_cast<size_t>(buffer.getNumChannels()); ++ch)
     {
